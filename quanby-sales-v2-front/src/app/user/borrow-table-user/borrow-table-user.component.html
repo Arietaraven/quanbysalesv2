@@ -1,0 +1,350 @@
+<div class="loading-overlay" *ngIf="isLoading">
+  <div class="loading-content">
+    <div class="logo-loader">
+      <div class="logo-glow"></div>
+      <img src="/images/quanby.png" alt="Quanby Logo">
+    </div>
+    <h3>Loading Borrowed Items...</h3>
+  </div>
+</div>
+
+<app-sidebar #sidebar (collapsedChange)="onSidebarCollapsedChange($event)" (themeChange)="onSidebarThemeChange($event)"></app-sidebar>
+<app-breadcrumb [sidebarCollapsed]="isCollapsed"></app-breadcrumb>
+
+<div class="borrow-table-container" [class.collapsed]="isCollapsed">
+  <!-- Header Section -->
+  <div class="page-header">
+    <div class="header-content">
+      <div class="header-text">
+        <div>
+        </div>
+        <h1 class="page-title">Equipment Borrowing</h1>
+        <p class="page-subtitle">Manage and track all borrowed equipment across the organization</p>
+      </div>
+      <button class="primary-button" (click)="goToBorrowForm()">
+        <i class="pi pi-plus"></i>
+        <span>New Borrow Request</span>
+
+      </button>
+    </div>
+  </div>
+
+
+  <!-- Table Section -->
+  <div class="table-section">
+    <div class="table-container">
+      <div class="table-header flex-header vertical-header">
+        <div class="header-left-vertical">
+          <h2 class="table-title">Borrow Requests</h2>
+          <div class="table-stats">
+            <span class="stat-item">
+              <i class="pi pi-users"></i>
+              <span>{{ totalRequests }} Total Requests</span>
+            </span>
+            <span class="stat-item">
+              <i class="pi pi-clock"></i>
+              <span>{{ activeRequests }} Active</span>
+            </span>
+          </div>
+          <!-- Mobile search bar -->
+          <div class="borrow-search-bar mobile-search-bar">
+            <span class="search-icon"><i class="fa fa-search"></i></span>
+            <input
+              type="text"
+              [(ngModel)]="searchTerm"
+              (input)="filterBorrowRequests()"
+              placeholder="Search by borrower name, department, or contact..."
+              class="borrow-search-input"
+            />
+          </div>
+        </div>
+        <!-- Desktop search bar -->
+        <div class="borrow-search-bar desktop-search-bar">
+          <span class="search-icon"><i class="fa fa-search"></i></span>
+          <input
+            type="text"
+            [(ngModel)]="searchTerm"
+            (input)="filterBorrowRequests()"
+            placeholder="Search by borrower name, department, or contact..."
+            class="borrow-search-input"
+          />
+        </div>
+      </div>
+      <!-- Modern Table -->
+      <div class="modern-table-container">
+        <table class="modern-table">
+          <thead>
+            <tr>
+              <th class="table-header-cell">
+                <div class="header-content">
+                  <span>Borrower</span>
+                  <i class="pi pi-sort"></i>
+                </div>
+              </th>
+              <th class="table-header-cell">
+                <div class="header-content">
+                  <span>Department</span>
+                  <i class="pi pi-sort"></i>
+                </div>
+              </th>
+              <th class="table-header-cell">
+                <div class="header-content">
+                  <span>Borrow Date</span>
+                  <i class="pi pi-sort"></i>
+                </div>
+              </th>
+              <th class="table-header-cell">
+                <div class="header-content">
+                  <span>Return Date</span>
+                  <i class="pi pi-sort"></i>
+                </div>
+              </th>
+              <th class="table-header-cell">
+                <div class="header-content">
+                  <span>Status</span>
+                </div>
+              </th>
+              <th class="table-header-cell">
+                <div class="header-content">
+                  <span>Actions</span>
+                </div>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let request of paginatedData" class="table-row">
+              <td class="table-cell borrower-cell">
+                <div class="borrower-info">
+                  <div class="borrower-avatar">
+                    <i class="pi pi-user"></i>
+                  </div>
+                  <div class="borrower-details">
+                    <span class="borrower-name">{{ request.borrower_name }}</span>
+                    <span class="borrower-contact">{{ request.borrower_contact }}</span>
+                  </div>
+                </div>
+              </td>
+              <td class="table-cell">
+                <span class="department-badge">{{ request.borrower_department }}</span>
+              </td>
+              <td class="table-cell">
+                <div class="date-info">
+                  <span class="date-value">{{ request.borrow_date | date:'MMM dd, yyyy' }}</span>
+                  <span class="date-label">Borrowed</span>
+                </div>
+              </td>
+              <td class="table-cell">
+                <div class="date-info">
+                  <span class="date-value">{{ request.return_date | date:'MMM dd, yyyy' }}</span>
+                  <span class="date-label">Expected Return</span>
+                </div>
+              </td>
+              <td class="table-cell">
+                <div class="status-container">
+                  <span *ngIf="request.status !== 'Returned' && request.status !== 'returned'"
+                        class="status-badge active">
+                    <i class="pi pi-clock"></i>
+                    <span>Active</span>
+                  </span>
+                  <span *ngIf="request.status === 'Returned' || request.status === 'returned'"
+                        class="status-badge returned">
+                    <i class="pi pi-check-circle"></i>
+                    <span>Returned</span>
+                  </span>
+                </div>
+              </td>
+              <td class="table-cell actions-cell">
+                <div class="action-menu-wrapper" [class.open]="openMenuRequestId === request.id">
+                  <button class="action-menu-btn"
+                          (click)="toggleActionMenu(request.id); $event.stopPropagation()"
+                          title="Actions">
+                    <i class="pi pi-ellipsis-h"></i>
+                  </button>
+                  <div class="action-menu-dropdown" *ngIf="openMenuRequestId === request.id">
+                    <button class="dropdown-action-btn"
+                            (click)="openDetailsModal(request); closeActionMenu(); $event.stopPropagation()">
+                      <i class="pi pi-eye"></i> View
+                    </button>
+                    <button *ngIf="request.status !== 'Returned' && request.status !== 'returned' && isCurrentUserBorrower(request)"
+                            class="dropdown-action-btn"
+                            (click)="markAsReturned(request.id); closeActionMenu(); $event.stopPropagation()">
+                      <i class="pi pi-undo"></i> Return
+                    </button>
+                    <button *ngIf="request.status !== 'Returned' && request.status !== 'returned' && !isCurrentUserBorrower(request)"
+                            class="dropdown-action-btn disabled"
+                            title="Only the borrower can return this item"
+                            disabled>
+                      <i class="pi pi-undo"></i> Return
+                    </button>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Empty State -->
+        <div *ngIf="dataSource.data.length === 0" class="empty-state">
+          <div class="empty-icon">
+            <i class="pi pi-inbox"></i>
+          </div>
+          <h3>No Borrow Requests Found</h3>
+          <p>There are currently no borrow requests to display.</p>
+          <button class="primary-button" (click)="goToBorrowForm()">
+            <i class="pi pi-plus"></i>
+            <span>Create First Request</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Paginator -->
+  <div class="custom-paginator" *ngIf="totalRequests > 0">
+    <span class="paginator-label">
+      Items per page:
+      <select [(ngModel)]="rows" (change)="onCustomPageSizeChange($event)">
+        <option *ngFor="let size of [5, 10, 25, 100]" [value]="size">{{ size }}</option>
+      </select>
+    </span>
+    <span class="paginator-range">
+      {{ getPageStart() }} – {{ getPageEnd() }} of {{ totalRequests }}
+    </span>
+    <button class="paginator-btn" [disabled]="pageIndex === 0" (click)="goToPage(0)">
+      &#171;
+    </button>
+    <button class="paginator-btn" [disabled]="pageIndex === 0" (click)="goToPage(pageIndex - 1)">
+      &#8249;
+    </button>
+    <button class="paginator-btn" [disabled]="(pageIndex + 1) * rows >= totalRequests" (click)="goToPage(pageIndex + 1)">
+      &#8250;
+    </button>
+    <button class="paginator-btn" [disabled]="(pageIndex + 1) * rows >= totalRequests" (click)="goToPage(lastPage)">
+      &#187;
+    </button>
+  </div>
+</div>
+
+<!-- Modern Details Modal -->
+<div *ngIf="showDetailsModal" class="modal-overlay">
+  <div class="modal-container">
+    <div class="modal-header">
+      <h2 class="modal-title">Borrow Request Details</h2>
+      <button class="modal-close" (click)="closeDetailsModal()">
+        <i class="pi pi-times"></i>
+      </button>
+    </div>
+
+    <div class="modal-body" *ngIf="selectedRequest">
+      <!-- Borrower Information -->
+      <div class="detail-section">
+        <h3 class="section-title">
+          <i class="pi pi-user"></i>
+          Borrower Information
+        </h3>
+        <div class="info-grid">
+          <div class="info-item">
+            <label class="info-label">Name</label>
+            <span class="info-value">{{ selectedRequest.borrower_name }}</span>
+          </div>
+          <div class="info-item">
+            <label class="info-label">Department</label>
+            <span class="info-value">{{ selectedRequest.borrower_department }}</span>
+          </div>
+          <div class="info-item">
+            <label class="info-label">Contact</label>
+            <span class="info-value">{{ selectedRequest.borrower_contact }}</span>
+          </div>
+          <div class="info-item">
+            <label class="info-label">Email</label>
+            <span class="info-value">{{ selectedRequest.borrower_email }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Request Details -->
+      <div class="detail-section">
+        <h3 class="section-title">
+          <i class="pi pi-calendar"></i>
+          Request Details
+        </h3>
+        <div class="info-grid">
+          <div class="info-item">
+            <label class="info-label">Borrow Date</label>
+            <span class="info-value">{{ selectedRequest.borrow_date | date:'fullDate' }}</span>
+          </div>
+          <div class="info-item">
+            <label class="info-label">Expected Return</label>
+            <span class="info-value">{{ selectedRequest.return_date | date:'fullDate' }}</span>
+          </div>
+          <div class="info-item">
+            <label class="info-label">Status</label>
+            <span class="status-badge"
+                  [class.active]="selectedRequest.status !== 'Returned' && selectedRequest.status !== 'returned'"
+                  [class.returned]="selectedRequest.status === 'Returned' || selectedRequest.status === 'returned'">
+              <i [class]="selectedRequest.status === 'Returned' || selectedRequest.status === 'returned' ? 'pi pi-check-circle' : 'pi pi-clock'"></i>
+              <span>{{ selectedRequest.status === 'Returned' || selectedRequest.status === 'returned' ? 'Returned' : 'Active' }}</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Purpose -->
+      <div class="detail-section" *ngIf="selectedRequest.purpose">
+        <h3 class="section-title">
+          <i class="pi pi-file-text"></i>
+          Purpose
+        </h3>
+        <div class="purpose-content">
+          {{ selectedRequest.purpose }}
+        </div>
+      </div>
+
+      <!-- Equipment List -->
+      <div class="detail-section" *ngIf="selectedRequest.equipmentList && selectedRequest.equipmentList.length > 0">
+        <h3 class="section-title">
+          <i class="pi pi-box"></i>
+          Borrowed Equipment
+        </h3>
+        <div class="equipment-grid">
+          <div *ngFor="let equipment of selectedRequest.equipmentList" class="equipment-card">
+            <div class="equipment-image-container">
+              <img [src]="equipment.image" [alt]="equipment.name" class="equipment-image">
+            </div>
+            <div class="equipment-info">
+              <h4 class="equipment-name">{{ equipment.name }}</h4>
+              <span class="equipment-quantity">{{ equipment.quantity }} unit(s)</span>
+            </div>
+            <div class="equipment-details-hover">
+              <div><strong>Model:</strong> {{ equipment.model || 'N/A' }}</div>
+              <div><strong>Brand:</strong> {{ equipment.brand || 'N/A' }}</div>
+              <div><strong>SRP:</strong> {{ equipment.srp | currency:'PHP':'symbol':'1.0-2' }}</div>
+              <div><strong>Serial Number:</strong> {{ equipment.serial_number || 'N/A' }}</div>
+              <div><strong>Product Type:</strong> {{ equipment.product_type || 'N/A' }}</div>
+              <div><strong>Property Number:</strong> {{ equipment.property_number || 'N/A' }}</div>
+              <div><strong>Size:</strong> {{ equipment.size || 'N/A' }}</div>
+              <div><strong>Color:</strong> {{ equipment.color || 'N/A' }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="secondary-button" (click)="closeDetailsModal()">Close</button>
+      <button *ngIf="isRequestActive && isCurrentUserBorrower(selectedRequest)"
+        class="primary-button"
+        (click)="markAsReturned(selectedRequest.id); closeDetailsModal()">
+        <i class="pi pi-undo"></i>
+        <span>Mark as Returned</span>
+      </button>
+      <button *ngIf="isRequestActive && !isCurrentUserBorrower(selectedRequest)"
+        class="primary-button disabled"
+        title="Only the borrower can return this item"
+        disabled>
+        <i class="pi pi-undo"></i>
+        <span>Mark as Returned</span>
+      </button>
+    </div>
+  </div>
+</div>

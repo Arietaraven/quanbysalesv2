@@ -1,0 +1,633 @@
+/* equipment-borrow.component.css - Modern Design with Dark Mode Support */
+
+/* CSS Variables for theming */
+:host {
+  --primary-color: #242770;
+  --primary-dark: #1e1f5c;
+  --primary-light: #f0f9ff;
+  --text-color: #1a1a1a;
+  --text-secondary: #64748b;
+  --bg-color: #FFFAFA;
+  --card-bg: white;
+  --border-color: #e2e8f0;
+  --hover-bg: #f8fafc;
+  --shadow-light: 0 1px 3px rgba(0, 0, 0, 0.05);
+  --shadow-medium: 0 4px 6px rgba(0, 0, 0, 0.1);
+
+  /* Dark mode variables */
+  --dark-bg: #0f172a;
+  --dark-surface: #1e293b;
+  --dark-surface-hover: #334155;
+  --dark-border: #334155;
+  --dark-text: #f1f5f9;
+  --dark-text-secondary: #94a3b8;
+  --dark-card-bg: #1e293b;
+  --dark-hover-bg: #334155;
+  --dark-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+}
+
+/* Dark mode styles */
+:host-context([data-theme="dark"]) {
+  --bg-color: var(--dark-bg);
+  --card-bg: var(--dark-surface);
+  --text-color: var(--dark-text);
+  --text-secondary: var(--dark-text-secondary);
+  --border-color: var(--dark-border);
+  --hover-bg: var(--dark-surface-hover);
+  --shadow-light: var(--dark-shadow);
+  --shadow-medium: var(--dark-shadow);
+}
+
+/* Base Styles */
+:host {
+  display: block;
+  min-height: 100vh;
+  background-color: var(--bg-color);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--text-color);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Main Container */
+.equipment-borrow-container {
+  margin-left: 240px; /* Default expanded state */
+  padding: 1.5rem;
+  transition: margin-left 0.3s ease;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-top: 50px; /* Space for fixed header */
+  background-color: var(--bg-color);
+  min-height: 100vh;
+}
+
+/* Add styles for collapsed state */
+.equipment-borrow-container.sidebar-collapsed {
+  margin-left: 72px; /* Collapsed width */
+}
+
+@media (max-width: 768px) {
+  .equipment-borrow-container,
+  .equipment-borrow-container.sidebar-collapsed {
+    margin-left: 0;
+    padding: 0.5rem;
+    margin-top: 48px;
+  }
+}
+
+/* Page Header */
+.page-header {
+  margin-bottom: 2rem;
+  padding: 1.5rem;
+  background: var(--card-bg);
+  border-radius: 12px;
+  box-shadow: var(--shadow-light);
+  border: 1px solid var(--border-color);
+}
+
+.header-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.header-text {
+  flex-grow: 1;
+}
+
+.page-title {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--text-color);
+  margin: 0 0 0.5rem 0;
+  letter-spacing: -0.02em;
+}
+
+.page-subtitle {
+  font-size: 1rem;
+  color: var(--text-secondary);
+  margin: 0;
+  font-weight: 500;
+}
+
+.header-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+/* Proceed Button */
+.proceed-button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.875rem 1.5rem;
+  background: linear-gradient(135deg, #66BBDE 0%, #4FA8D1 100%);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: var(--shadow-light);
+}
+
+.proceed-button:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-medium);
+  background: linear-gradient(135deg, #4FA8D1 0%, #3B95C4 100%);
+}
+
+.proceed-button:active {
+  transform: translateY(0);
+}
+
+.proceed-button i {
+  font-size: 0.875rem;
+}
+
+/* Equipment Section */
+.equipment-section {
+  background: var(--card-bg);
+  border-radius: 12px;
+  box-shadow: var(--shadow-light);
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+}
+
+.section-header {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.section-header h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-color);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.section-header h2::before {
+  content: "\f466"; /* Font Awesome boxes icon */
+  font-family: "Font Awesome 5 Free";
+  font-weight: 900;
+  color: #66BBDE;
+  font-size: 1rem;
+}
+
+.section-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+/* Refresh Button */
+.refresh-button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem;
+  background: var(--card-bg);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.refresh-button:hover {
+  background: var(--hover-bg);
+  color: #66BBDE;
+  border-color: #d1e0f0;
+}
+
+.refresh-button i {
+  font-size: 0.875rem;
+}
+
+/* Table Container */
+.table-container {
+  overflow: hidden;
+}
+
+.scrollable-table {
+  overflow-x: auto;
+  max-height: 600px;
+  overflow-y: auto;
+}
+
+/* Equipment Table */
+.equipment-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  table-layout: fixed;
+}
+.equipment-table th,
+.equipment-table td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.equipment-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--hover-bg);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.equipment-table th {
+  padding: 1rem;
+  text-align: left;
+  font-weight: 600;
+  color: var(--text-color);
+  font-size: 0.875rem;
+  border-bottom: 1px solid var(--border-color);
+  white-space: nowrap;
+}
+
+.equipment-table td {
+  padding: 1rem;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-color);
+  vertical-align: middle;
+}
+
+.equipment-table tbody tr {
+  transition: all 0.2s ease;
+}
+
+.equipment-table tbody tr:hover {
+  background: var(--hover-bg);
+}
+
+.equipment-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Equipment Info */
+.equipment-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.equipment-name {
+  font-weight: 600;
+  color: var(--text-color);
+  font-size: 0.875rem;
+}
+
+.equipment-details {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+/* Product Image */
+.product-image {
+  width: 50px !important;
+  height: 50px !important;
+  min-width: 50px !important;
+  min-height: 50px !important;
+  max-width: 50px !important;
+  max-height: 50px !important;
+  object-fit: cover;
+  display: block;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--card-bg);
+  transition: transform 0.2s ease;
+}
+
+.product-image:hover {
+  transform: scale(1.05);
+}
+
+/* Checkbox Styling */
+.equipment-table input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #66BBDE;
+  cursor: pointer;
+}
+
+.equipment-table input[type="checkbox"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Status Badges */
+.status-available,
+.status-borrowed,
+.status-working,
+.status-inactive {
+  position: relative;
+  overflow: hidden;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  min-width: 100px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-light);
+  border: 1px solid transparent;
+}
+
+/* Available Status - Green */
+.status-available {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #bbf7d0;
+}
+
+:host-context([data-theme="dark"]) .status-available {
+  background: #14532d;
+  color: #86efac;
+  border-color: #22c55e;
+}
+
+.status-available::before {
+  content: "\f00c"; /* Font Awesome check icon */
+  font-family: "Font Awesome 5 Free";
+  font-weight: 900;
+  font-size: 0.75rem;
+}
+
+/* Borrowed Status - Orange */
+.status-borrowed {
+  background: #fff7ed;
+  color: #9a3412;
+  border-color: #fed7aa;
+}
+
+:host-context([data-theme="dark"]) .status-borrowed {
+  background: #7c2d12;
+  color: #fdba74;
+  border-color: #ea580c;
+}
+
+.status-borrowed::before {
+  content: "\f017"; /* Font Awesome clock icon */
+  font-family: "Font Awesome 5 Free";
+  font-weight: 900;
+  font-size: 0.75rem;
+}
+
+/* Working Status - Gold */
+.status-working {
+  background: #fef9c3;
+  color: #854d0e;
+  border-color: #fde047;
+}
+
+:host-context([data-theme="dark"]) .status-working {
+  background: #713f12;
+  color: #fbbf24;
+  border-color: #ca8a04;
+}
+
+.status-working::before {
+  content: "\f0ad"; /* Font Awesome wrench icon */
+  font-family: "Font Awesome 5 Free";
+  font-weight: 900;
+  font-size: 0.75rem;
+}
+
+/* Inactive Status - Gray */
+.status-inactive {
+  background: #f8f9fa;
+  color: #495057;
+  border-color: #dee2e6;
+}
+
+:host-context([data-theme="dark"]) .status-inactive {
+  background: #374151;
+  color: #9ca3af;
+  border-color: #6b7280;
+}
+
+.status-inactive::before {
+  content: "\f04c"; /* Font Awesome pause icon */
+  font-family: "Font Awesome 5 Free";
+  font-weight: 900;
+  font-size: 0.75rem;
+}
+
+/* Status Detail */
+.status-detail {
+  font-size: 0.6875rem;
+  opacity: 0.8;
+  margin-left: 0.25rem;
+}
+
+/* Action Button */
+.action-button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: #66BBDE;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.action-button:hover:not(:disabled) {
+  background: #4FA8D1;
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-light);
+}
+
+.action-button:active {
+  transform: translateY(0);
+}
+
+.action-button:disabled {
+  background: var(--text-secondary);
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+  opacity: 0.6;
+}
+
+.action-button i {
+  font-size: 0.75rem;
+}
+
+/* Disabled Row */
+.disabled-row {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.disabled-row:hover {
+  background: transparent !important;
+}
+
+/* Scrollbar Styling */
+.scrollable-table::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.scrollable-table::-webkit-scrollbar-track {
+  background: var(--hover-bg);
+  border-radius: 4px;
+}
+
+.scrollable-table::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 4px;
+}
+
+.scrollable-table::-webkit-scrollbar-thumb:hover {
+  background: var(--text-secondary);
+}
+
+/* Responsive Design */
+@media (max-width: 1200px) {
+  .equipment-borrow-container {
+    padding: 1rem;
+  }
+
+  .page-header {
+    padding: 1rem;
+  }
+
+  .section-header {
+    padding: 1rem;
+  }
+
+  .equipment-table th,
+  .equipment-table td {
+    padding: 0.75rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .header-content {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .header-actions {
+    width: 100%;
+  }
+
+  .proceed-button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .section-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .section-actions {
+    width: 100%;
+  }
+
+  .refresh-button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .equipment-table {
+    font-size: 0.8rem;
+  }
+
+  .equipment-table th,
+  .equipment-table td {
+    padding: 0.5rem;
+  }
+
+  .product-image {
+    width: 40px;
+    height: 40px;
+  }
+
+  .status-available,
+  .status-borrowed,
+  .status-working,
+  .status-inactive {
+    min-width: 80px;
+    padding: 0.375rem 0.5rem;
+    font-size: 0.6875rem;
+  }
+}
+
+@media (max-width: 576px) {
+  .equipment-borrow-container {
+    padding: 0.5rem;
+  }
+
+  .page-title {
+    font-size: 1.5rem;
+  }
+
+  .equipment-table {
+    font-size: 0.75rem;
+  }
+
+  .equipment-table th,
+  .equipment-table td {
+    padding: 0.375rem;
+  }
+}
+
+/* Dark mode specific overrides */
+:host-context([data-theme="dark"]) .equipment-table thead {
+  background: var(--dark-surface-hover);
+}
+
+:host-context([data-theme="dark"]) .equipment-table tbody tr:hover {
+  background: var(--dark-surface-hover);
+}
+
+:host-context([data-theme="dark"]) .equipment-table input[type="checkbox"] {
+  accent-color: #60a5fa;
+}
+
+/* Smooth transitions for theme switching */
+* {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.selected-row {
+  background-color: #e0f7fa !important;
+}
+
+:host-context([data-theme="dark"]) .selected-row {
+  background-color: #334155 !important;
+}
+
+.action-button.deselect-btn {
+  background: #dc2626;
+  color: #fff;
+  border: 1px solid #dc2626;
+}
+.action-button.deselect-btn:hover:not(:disabled) {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}

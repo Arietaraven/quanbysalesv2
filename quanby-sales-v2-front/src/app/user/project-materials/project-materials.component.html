@@ -1,0 +1,1337 @@
+<app-sidebar (collapsedChange)="onSidebarCollapsed($event)"></app-sidebar>
+<app-breadcrumb [sidebarCollapsed]="isCollapsed"></app-breadcrumb>
+
+<div class="content-wrapper" [class.sidebar-collapsed]="isCollapsed">
+  <div class="project-materials-container">
+    <!-- Modern Header Section -->
+    <div class="page-header">
+      <div class="header-content">
+        <div class="header-text">
+          <h1 class="page-title">Project Materials</h1>
+          <p class="page-subtitle">Manage your projects and track equipment usage</p>
+        </div>
+        <div>
+        </div>
+        <div class="header-actions">
+          <button class="btn-add-materials" (click)="openModal()">
+            <i class="pi pi-plus"></i> Add Project
+          </button>
+          <button class="btn-view-templates" (click)="openTemplatesModal()">
+            <i class="pi pi-layer-group"></i> View Templates
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Templates Modal -->
+    <div class="modal-backdrop" *ngIf="showTemplatesModal">
+      <div class="modal-content template-modal">
+        <span class="close-btn" (click)="closeTemplatesModal()">&times;</span>
+        <h2 class="modal-title">Saved Equipment Templates</h2>
+
+        <ng-container *ngIf="savedTemplates.length > 0; else noTemplates">
+          <div *ngFor="let template of savedTemplates" class="template-card">
+            <h3>{{ template.title }}</h3>
+            <ul>
+              <li *ngFor="let item of template.items">
+                {{ item.name }} — Qty: {{ item.quantity }}
+              </li>
+            </ul>
+            <button (click)="applyTemplateToProject(template)">Use This Template</button>
+          </div>
+        </ng-container>
+
+        <ng-template #noTemplates>
+          <p>No templates saved yet.</p>
+        </ng-template>
+      </div>
+    </div>
+
+    <!-- My Projects Section -->
+    <div class="table-section">
+      <div class="table-container">
+        <div class="table-header flex-header vertical-header">
+          <div class="header-left-vertical">
+            <h2 class="table-title">My Projects</h2>
+            <div class="table-stats">
+              <span class="stat-item">
+                <i class="pi pi-folder"></i>
+                <span>{{ myProjects.length }} Total Projects</span>
+              </span>
+              <span class="stat-item">
+                <i class="pi pi-box"></i>
+                <span>{{ getTotalMaterials(myProjects) }} Total Materials</span>
+              </span>
+            </div>
+          </div>
+          <div class="project-search-bar">
+            <span class="search-icon"><i class="fa fa-search"></i></span>
+            <input
+              type="text"
+              [(ngModel)]="myProjectsSearchTerm"
+              placeholder="Search projects or client..."
+              class="project-search-input"
+            />
+          </div>
+        </div>
+
+        <!-- Modern Table -->
+        <div class="modern-table-container">
+          <div class="table-scroll-wrapper">
+            <table class="modern-table">
+              <thead>
+                <tr>
+                  <th class="table-header-cell">
+                    <div class="header-content">
+                      <span>Project Information</span>
+                      <i class="pi pi-sort"></i>
+                    </div>
+                  </th>
+                  <th class="table-header-cell">
+                    <div class="header-content">
+                      <span>Client</span>
+                      <i class="pi pi-sort"></i>
+                    </div>
+                  </th>
+                  <th class="table-header-cell">
+                    <div class="header-content">
+                      <span>Materials</span>
+                    </div>
+                  </th>
+                  <th class="table-header-cell">
+                    <div class="header-content">
+                      <span>Total Value</span>
+                      <i class="pi pi-sort"></i>
+                    </div>
+                  </th>
+                  <th class="table-header-cell">
+                    <div class="header-content">
+                      <span>Actions</span>
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let project of getPaginatedMyProjects()" class="table-row" (click)="viewProject(project)">
+                  <td class="table-cell project-cell">
+                    <div class="project-info">
+                      <div class="project-avatar">
+                        <i class="pi pi-folder"></i>
+                      </div>
+                      <div class="project-details">
+                        <span class="project-name">{{ project.name }}</span>
+                        <span class="project-description">{{ project.description | slice:0:80 }}{{ project.description.length > 80 ? '...' : '' }}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="table-cell">
+                    <div class="client-info">
+                      <span class="client-value">{{ project.client_name || 'Not specified' }}</span>
+                      <span class="client-label">Client</span>
+                    </div>
+                  </td>
+                  <td class="table-cell">
+                    <div class="materials-container">
+                      <span class="materials-badge" [class]="getMaterialsCountClass(project.materials?.length || 0)">
+                        <i class="pi pi-box"></i>
+                        <span>{{ project.materials?.length || 0 }}</span>
+                      </span>
+                    </div>
+                  </td>
+                  <td class="table-cell">
+                    <div class="value-info">
+                      <span class="value-amount">{{ project.total | currency }}</span>
+                      <span class="value-label">Total</span>
+                    </div>
+                  </td>
+                   <td class="table-cell actions-cell" (click)="$event.stopPropagation()">
+                  <div class="action-menu-wrapper" [class.open]="openMenuProjectId === project.id">
+                    <button class="action-menu-btn" (click)="toggleActionMenu(project.id); $event.stopPropagation()" title="Actions">
+                      <i class="pi pi-ellipsis-h"></i>
+                    </button>
+                    <div class="action-menu-dropdown" *ngIf="openMenuProjectId === project.id">
+                      <button class="dropdown-action-btn" (click)="viewProject(project); closeActionMenu(); $event.stopPropagation()">
+                        <i class="pi pi-eye"></i> View Project
+                      </button>
+                      <button class="dropdown-action-btn" (click)="editProjectModal(project); closeActionMenu(); $event.stopPropagation()">
+                        <i class="pi pi-pencil"></i> Edit Project
+                      </button>
+                      <button class="dropdown-action-btn delete" (click)="confirmDeleteProject(project); closeActionMenu(); $event.stopPropagation()">
+                        <i class="pi pi-trash"></i> Delete Project
+                      </button>
+                    </div>
+                  </div>
+                </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Empty State -->
+          <div *ngIf="myProjects.length === 0" class="empty-state">
+            <div class="empty-icon">
+              <i class="pi pi-inbox"></i>
+            </div>
+            <h3>No Projects Found</h3>
+            <p>You haven't created any projects yet. Start by adding your first project.</p>
+          </div>
+          <!-- Paginator for My Projects -->
+          <div class="custom-paginator" *ngIf="myProjects.length > myProjectsPageSize">
+            <span class="paginator-label">
+              Items per page:
+              <select [(ngModel)]="myProjectsPageSize" (change)="myProjectsPageIndex = 0">
+                <option *ngFor="let size of [5, 10, 25, 100]" [value]="size">{{ size }}</option>
+              </select>
+            </span>
+            <span class="paginator-range">
+              {{ myProjectsPageIndex * myProjectsPageSize + 1 }} –
+              {{ getMyProjectsPageEnd() }}
+              of {{ myProjects.length }}
+            </span>
+            <button class="paginator-btn" [disabled]="myProjectsPageIndex === 0" (click)="myProjectsPageIndex = 0">&#171;</button>
+            <button class="paginator-btn" [disabled]="myProjectsPageIndex === 0" (click)="myProjectsPageIndex = myProjectsPageIndex - 1">&#8249;</button>
+            <button class="paginator-btn" [disabled]="(myProjectsPageIndex + 1) * myProjectsPageSize >= myProjects.length" (click)="myProjectsPageIndex = myProjectsPageIndex + 1">&#8250;</button>
+            <button class="paginator-btn" [disabled]="(myProjectsPageIndex + 1) * myProjectsPageSize >= myProjects.length" (click)="myProjectsPageIndex = getMyProjectsLastPage()">&#187;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Other Users' Projects Section -->
+    <div class="table-section">
+      <div class="table-container">
+        <div class="table-header flex-header vertical-header">
+          <div class="header-left-vertical">
+            <h2 class="table-title">Other Users' Projects</h2>
+            <div class="table-stats">
+              <span class="stat-item">
+                <i class="pi pi-users"></i>
+                <span>{{ otherProjects.length }} Total Projects</span>
+              </span>
+              <span class="stat-item">
+                <i class="pi pi-box"></i>
+                <span>{{ getTotalMaterials(otherProjects) }} Total Materials</span>
+              </span>
+            </div>
+          </div>
+          <div class="delivery-search-bar">
+            <span class="search-icon"><i class="fa fa-search"></i></span>
+            <input
+              type="text"
+              [(ngModel)]="otherProjectsSearchTerm"
+              placeholder="Search projects or client..."
+              class="delivery-search-input"
+            />
+          </div>
+        </div>
+
+        <!-- Modern Table -->
+        <div class="modern-table-container">
+          <div class="table-scroll-wrapper">
+            <table class="modern-table">
+              <thead>
+                <tr>
+                  <th class="table-header-cell">
+                    <div class="header-content">
+                      <span>Project Information</span>
+                      <i class="pi pi-sort"></i>
+                    </div>
+                  </th>
+                  <th class="table-header-cell">
+                    <div class="header-content">
+                      <span>Client</span>
+                      <i class="pi pi-sort"></i>
+                    </div>
+                  </th>
+                  <th class="table-header-cell">
+                    <div class="header-content">
+                      <span>Materials</span>
+                    </div>
+                  </th>
+                  <th class="table-header-cell">
+                    <div class="header-content">
+                      <span>Total Value</span>
+                      <i class="pi pi-sort"></i>
+                    </div>
+                  </th>
+                  <th class="table-header-cell">
+                    <div class="header-content">
+                      <span>Actions</span>
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let project of getPaginatedOtherProjects()" class="table-row" (click)="viewProject(project)">
+                  <td class="table-cell project-cell">
+                    <div class="project-info">
+                      <div class="project-avatar">
+                        <i class="pi pi-folder"></i>
+                      </div>
+                      <div class="project-details">
+                        <span class="project-name">{{ project.name }}</span>
+                        <span class="project-description">{{ project.description | slice:0:80 }}{{ project.description.length > 80 ? '...' : '' }}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="table-cell">
+                    <div class="client-info">
+                      <span class="client-value">{{ project.client_name || 'Not specified' }}</span>
+                      <span class="client-label">Client</span>
+                    </div>
+                  </td>
+                  <td class="table-cell">
+                    <div class="materials-container">
+                      <span class="materials-badge" [class]="getMaterialsCountClass(project.materials?.length || 0)">
+                        <i class="pi pi-box"></i>
+                        <span>{{ project.materials?.length || 0 }}</span>
+                      </span>
+                    </div>
+                  </td>
+                  <td class="table-cell">
+                    <div class="value-info">
+                      <span class="value-amount">{{ project.total | currency }}</span>
+                      <span class="value-label">Total</span>
+                    </div>
+                  </td>
+                  <td class="table-cell actions-cell" (click)="$event.stopPropagation()">
+                    <div class="action-menu-wrapper" [class.open]="openMenuProjectId === project.id">
+                      <button class="action-menu-btn" (click)="toggleActionMenu(project.id); $event.stopPropagation()" title="Actions">
+                        <i class="pi pi-ellipsis-h"></i>
+                      </button>
+                      <div class="action-menu-dropdown" *ngIf="openMenuProjectId === project.id">
+                        <button class="dropdown-action-btn" (click)="viewProject(project); closeActionMenu(); $event.stopPropagation()">
+                          <i class="pi pi-eye"></i> View Project
+                        </button>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Empty State -->
+          <div *ngIf="otherProjects.length === 0" class="empty-state">
+            <div class="empty-icon">
+              <i class="pi pi-users"></i>
+            </div>
+            <h3>No Other Projects</h3>
+            <p>There are no projects from other users to display.</p>
+          </div>
+          <!-- Paginator for Other Projects -->
+          <div class="custom-paginator" *ngIf="otherProjects.length > otherProjectsPageSize">
+            <span class="paginator-label">
+              Items per page:
+              <select [(ngModel)]="otherProjectsPageSize" (change)="otherProjectsPageIndex = 0">
+                <option *ngFor="let size of [5, 10, 25, 100]" [value]="size">{{ size }}</option>
+              </select>
+            </span>
+            <span class="paginator-range">
+              {{ otherProjectsPageIndex * otherProjectsPageSize + 1 }} –
+              {{ getOtherProjectsPageEnd() }}
+              of {{ otherProjects.length }}
+            </span>
+            <button class="paginator-btn" [disabled]="otherProjectsPageIndex === 0" (click)="otherProjectsPageIndex = 0">&#171;</button>
+            <button class="paginator-btn" [disabled]="otherProjectsPageIndex === 0" (click)="otherProjectsPageIndex = otherProjectsPageIndex - 1">&#8249;</button>
+            <button class="paginator-btn" [disabled]="(otherProjectsPageIndex + 1) * otherProjectsPageSize >= otherProjects.length" (click)="otherProjectsPageIndex = otherProjectsPageIndex + 1">&#8250;</button>
+            <button class="paginator-btn" [disabled]="(otherProjectsPageIndex + 1) * otherProjectsPageSize >= otherProjects.length" (click)="otherProjectsPageIndex = getOtherProjectsLastPage()">&#187;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Create New Project Modal -->
+    <div class="modal-backdrop" *ngIf="showModal">
+      <div class="modal-content add-project-modal">
+        <!-- Modal Header -->
+        <div class="modal-header">
+          <div class="header-info">
+            <div class="modal-title">Create New Project</div>
+            <div class="modal-subtitle">Add a new project with materials and client information</div>
+          </div>
+          <button class="modal-close" (click)="closeModal()">
+            <i class="pi pi-times"></i>
+          </button>
+        </div>
+
+        <!-- Modal Body -->
+        <div class="modal-body">
+          <!-- Project Information Section -->
+          <div class="form-section">
+            <h3 class="section-title">
+              <i class="pi pi-info-circle"></i>
+              Project Information
+            </h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Project Name *</label>
+                <input
+                  type="text"
+                  class="form-input"
+                  placeholder="Enter project name"
+                  [(ngModel)]="project.name"
+                />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Client Name *</label>
+                <input
+                  type="text"
+                  class="form-input"
+                  placeholder="Enter client's name"
+                  [(ngModel)]="project.client_name"
+                />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Client Phone</label>
+                <div class="phone-input-container">
+                  <input
+                    type="tel"
+                    class="form-input"
+                    placeholder="+1234567890"
+                    [(ngModel)]="project.client_phone"
+                    (input)="onPhoneInput($event)"
+                    data-model="project"
+                    maxlength="12"
+                  />
+                  <span class="phone-counter" [class.limit-reached]="getPhoneCharCount(project.client_phone) >= 11">
+                    {{ getPhoneCharCount(project.client_phone) }}/11
+                  </span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Client Email</label>
+                <input
+                  type="email"
+                  class="form-input"
+                  placeholder="client@example.com"
+                  [(ngModel)]="project.client_email"
+                />
+              </div>
+
+              <div class="form-group full-width">
+                <label class="form-label">Client Address</label>
+                <textarea
+                  class="form-textarea"
+                  placeholder="Full client address"
+                  [(ngModel)]="project.client_address"
+                  rows="3"
+                ></textarea>
+              </div>
+
+              <div class="form-group full-width">
+                <label class="form-label">Project Description *</label>
+                <textarea
+                  class="form-textarea"
+                  placeholder="Enter project description"
+                  [(ngModel)]="project.description"
+                  rows="4"
+                ></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3 class="section-title">
+              <i class="pi pi-paperclip"></i>
+              Attach Project File
+            </h3>
+            <div class="file-upload">
+              <div class="file-drop-area"
+                   [class.dragover]="isDragOver"
+                   (drop)="handleFileDrop($event)"
+                   (dragover)="onDragOver($event)"
+                   (dragleave)="onDragLeave($event)"
+                   (click)="fileInput.click()">
+                <i class="pi pi-paperclip"></i>
+                <span>Drag & drop files here or click to select</span>
+                <input #fileInput type="file" (change)="handleFileUpload($event)" class="file-input" multiple style="display:none;" />
+              </div>
+              <div *ngIf="project.fileUrl && project.fileUrl.length" class="uploaded-files-list">
+                <div *ngFor="let url of project.fileUrl; let i = index" class="uploaded-file-item">
+                  <ng-container [ngSwitch]="getFileType(url)">
+                    <img *ngSwitchCase="'image'" [src]="url" alt="Attachment" style="max-width: 60px; max-height: 60px; margin-right: 8px;" />
+                    <i *ngSwitchCase="'pdf'" class="pi pi-file-pdf"></i>
+                    <i *ngSwitchDefault class="pi pi-file"></i>
+                  </ng-container>
+                  <span class="file-name">{{ url | slice: -30 }}</span>
+                  <button type="button" class="remove-file-btn" (click)="removeProjectFile(i)">
+                    <i class="pi pi-trash"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Available Materials Section -->
+          <div class="form-section">
+            <div class="section-header">
+              <h3 class="section-title">
+                <i class="pi pi-box"></i>
+                Available Materials
+              </h3>
+              <div class="search-container">
+                <div class="search-input-wrapper">
+                  <i class="pi pi-search search-icon"></i>
+                  <input
+                    type="text"
+                    class="search-input"
+                    placeholder="Search materials..."
+                    [(ngModel)]="searchTerm"
+                    (input)="filterEquipmentList()"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="materials-grid" *ngIf="!showEditModal">
+              <div *ngFor="let equipment of filteredEquipmentList" class="material-card">
+                <div class="material-header">
+                  <div class="material-info">
+                    <h4 class="material-name">{{ equipment.name }}</h4>
+                    <p class="material-details">{{ equipment.model }} • {{ equipment.brand }}</p>
+                    <span class="stock-info">{{ equipment.quantity }} units available</span>
+                  </div>
+                  <div class="material-actions">
+                    <input type="checkbox"
+                           [checked]="isEquipmentSelected(equipment.id)"
+                           (change)="toggleFullEquipmentSelection(equipment)"
+                           title="Select Material" />
+                    <button class="view-btn" (click)="viewEquipmentDetails(equipment)" title="View Details">
+                      <i class="pi pi-eye"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div *ngIf="filteredEquipmentList.length === 0" class="empty-state">
+                <i class="pi pi-inbox empty-icon"></i>
+                <p>No materials available</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Selected Materials Section -->
+          <div class="form-section" *ngIf="selectedEquipments.length > 0">
+            <div class="section-header">
+              <h3 class="section-title">
+                <i class="pi pi-list"></i>
+                Selected Materials
+              </h3>
+              <div class="file-upload">
+                <label class="file-upload-label">
+                  <i class="pi pi-paperclip"></i>
+                  <span>Attach File</span>
+                  <input type="file" (change)="handleFileUpload($event)" class="file-input" />
+                </label>
+              </div>
+            </div>
+
+            <div class="selected-materials-table">
+              <table class="materials-table">
+                <thead>
+                  <tr>
+                    <th>Brand</th>
+                    <th>Model</th>
+                    <th>Supplier</th>
+                    <th>Cost</th>
+                    <th>Quantity</th>
+                    <th>Profit Margin</th>
+                    <th>Actual Cost</th>
+                    <th>Status</th>
+                    <th>Brochure</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let selected of selectedEquipments" [class.rejected-row]="selected.status === 'rejected'">
+                    <!-- <td [class.rejected-text]="selected.status === 'rejected'">
+                      <div class="material-cell">
+                        <span class="material-name">{{ selected.name }}</span>
+                      </div>
+                    </td> -->
+                    <td [class.rejected-text]="selected.status === 'rejected'">{{ selected.brand }}</td>
+                    <td [class.rejected-text]="selected.status === 'rejected'">{{ selected.model }}</td>
+                    <td [class.rejected-text]="selected.status === 'rejected'">{{ selected.supplier }}</td>
+                    <td [class.rejected-text]="selected.status === 'rejected'">${{ selected.srp }}</td>
+                    <td [class.rejected-text]="selected.status === 'rejected'">
+                      <input
+                        type="number"
+                        [(ngModel)]="selected.quantity"
+                        min="1"
+                        [disabled]="selected.status === 'rejected'"
+                        (focus)="storePreviousQuantity(selected)"
+                        (change)="validateQuantity(selected)"
+                        class="quantity-input"
+                      />
+                    </td>
+                    <td [class.rejected-text]="selected.status === 'rejected'">
+                      <input
+                        type="number"
+                        [(ngModel)]="selected.profitMargin"
+                        min="0"
+                        [disabled]="selected.status === 'rejected'"
+                        placeholder="20"
+                        class="margin-input"
+                      />
+                    </td>
+                    <td>
+                      {{ selected.status === 'rejected' ? 'REJECTED' : (getActualCost(selected) | currency) }}
+                    </td>
+                    <td>
+                      <span class="status-badge"
+                            [class.rejected]="selected.status === 'rejected'"
+                            [class.approved]="selected.status === 'approved'">
+                        {{ selected.status === 'rejected' ? 'Rejected' : 'Approved' }}
+                      </span>
+                    </td>
+                    <td>
+                      <a *ngIf="selected.brochure_url"
+                         href="{{selected.brochure_url}}"
+                         target="_blank"
+                         class="brochure-link"
+                         title="View Brochure">
+                        <i class="pi pi-file-pdf"></i>
+                      </a>
+                      <span *ngIf="!selected.brochure_url" class="no-brochure">N/A</span>
+                    </td>
+                    <td>
+                      <div class="action-buttons">
+                        <button *ngIf="selected.status !== 'rejected'"
+                                class="action-btn reject-btn"
+                                (click)="rejectEquipment(selected)"
+                                title="Reject">
+                          <i class="pi pi-times"></i>
+                        </button>
+                        <button *ngIf="selected.status === 'rejected'"
+                                class="action-btn approve-btn"
+                                (click)="approveEquipment(selected)"
+                                title="Approve">
+                          <i class="pi pi-check"></i>
+                        </button>
+                        <button class="action-btn remove-btn"
+                                (click)="removeSelectedEquipment(selected.equipment_id)"
+                                title="Remove">
+                          <i class="pi pi-trash"></i>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Financial Summary -->
+          <div class="financial-summary" *ngIf="selectedEquipments.length > 0">
+            <div class="summary-card">
+              <h3 class="summary-title">Financial Summary</h3>
+              <div class="summary-items">
+                <div class="summary-item">
+                  <span class="label">Subtotal:</span>
+                  <span class="value">{{ getTotalSelectedSrp() | currency:'PHP' }}</span>
+                </div>
+                <div class="summary-item">
+                  <span class="label">VAT (12%):</span>
+                  <span class="value">{{ calculateVAT() | currency:'PHP' }}</span>
+                </div>
+                <div class="summary-item total">
+                  <span class="label">Total Cost:</span>
+                  <span class="value">{{ calculateTotalWithVAT() | currency:'PHP' }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="modal-footer">
+          <button class="btn-secondary" (click)="closeModal()">
+            <i class="pi pi-times"></i>
+            Cancel
+          </button>
+          <button class="btn-primary" (click)="submitProject()" [disabled]="selectedEquipments.length === 0 || isCreatingProject">
+            <i *ngIf="!isCreatingProject" class="pi pi-save"></i>
+            <i *ngIf="isCreatingProject" class="pi pi-spin pi-refresh"></i>
+            {{ isCreatingProject ? 'Creating Project...' : 'Create Project' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Project Modal -->
+    <div class="modal-backdrop " *ngIf="showEditModal && editProject">
+      <div class="modal-content add-project-modal">
+        <!-- Modal Header -->
+        <div class="modal-header">
+          <div class="header-info">
+            <div class="modal-title">Edit Project</div>
+            <div class="modal-subtitle">Update project details and manage materials</div>
+          </div>
+          <button class="modal-close" (click)="closeEditModal()">
+            <i class="pi pi-times"></i>
+          </button>
+        </div>
+
+        <!-- Modal Body -->
+        <div class="modal-body">
+          <!-- Project Information Section -->
+          <div class="form-section">
+            <h3 class="section-title">
+              <i class="pi pi-info-circle"></i>
+              Project Information
+            </h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Project Name *</label>
+                <input
+                  type="text"
+                  class="form-input"
+                  placeholder="Enter project name"
+                  [(ngModel)]="editProject.name"
+                />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Client Name *</label>
+                <input
+                  type="text"
+                  class="form-input"
+                  placeholder="Enter client's name"
+                  [(ngModel)]="editProject.client_name"
+                />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Client Phone</label>
+                <div class="phone-input-container">
+                  <input
+                    type="tel"
+                    class="form-input"
+                    placeholder="+1234567890"
+                    [(ngModel)]="editProject.client_phone"
+                    (input)="onPhoneInput($event)"
+                    data-model="editProject"
+                    maxlength="12"
+                  />
+                  <span class="phone-counter" [class.limit-reached]="getPhoneCharCount(editProject.client_phone) >= 11">
+                    {{ getPhoneCharCount(editProject.client_phone) }}/11
+                  </span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Client Email</label>
+                <input
+                  type="email"
+                  class="form-input"
+                  placeholder="client@example.com"
+                  [(ngModel)]="editProject.client_email"
+                />
+              </div>
+
+              <div class="form-group full-width">
+                <label class="form-label">Client Address</label>
+                <textarea
+                  class="form-textarea"
+                  placeholder="Full client address"
+                  [(ngModel)]="editProject.client_address"
+                  rows="3"
+                ></textarea>
+              </div>
+
+              <div class="form-group full-width">
+                <label class="form-label">Project Description *</label>
+                <textarea
+                  class="form-textarea"
+                  placeholder="Enter project description"
+                  [(ngModel)]="editProject.description"
+                  rows="4"
+                ></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Available Materials Section -->
+          <div class="form-section">
+            <div class="section-header">
+              <h3 class="section-title">
+                <i class="pi pi-box"></i>
+                Available Materials
+              </h3>
+              <div class="search-container">
+                <div class="search-input-wrapper">
+                  <i class="pi pi-search search-icon"></i>
+                  <input
+                    type="text"
+                    class="search-input"
+                    placeholder="Search materials..."
+                    [(ngModel)]="searchTerm"
+                    (input)="filterEquipmentList()"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="materials-grid" *ngIf="showEditModal">
+              <div *ngFor="let equipment of filteredEquipmentList" class="material-card">
+                <div class="material-header">
+                  <div class="material-info">
+                    <h4 class="material-name">{{ equipment.name }}</h4>
+                    <p class="material-details">{{ equipment.model }} • {{ equipment.brand }}</p>
+                    <span class="stock-info">{{ equipment.quantity }} units available</span>
+                  </div>
+                  <div class="material-actions">
+                    <input type="checkbox"
+                           [checked]="isEquipmentSelectedInEdit(equipment.id)"
+                           (change)="toggleEquipment(equipment)"
+                           title="Select Material" />
+                    <button class="view-btn" (click)="viewEquipmentDetails(equipment)" title="View Details">
+                      <i class="pi pi-eye"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div *ngIf="filteredEquipmentList.length === 0" class="empty-state">
+                <i class="pi pi-inbox empty-icon"></i>
+                <p>No materials available</p>
+              </div>
+            </div>
+          </div>
+
+            <!-- Upload/Edit Project Files Section -->
+          <div class="form-section">
+            <h3 class="section-title">
+              <i class="pi pi-paperclip"></i>
+              Attach Project File
+            </h3>
+            <div class="file-upload">
+              <div class="file-drop-area"
+                   [class.dragover]="isDragOver"
+                   (drop)="handleFileDrop($event)"
+                   (dragover)="onDragOver($event)"
+                   (dragleave)="onDragLeave($event)"
+                   (click)="fileInput.click()">
+                <i class="pi pi-paperclip"></i>
+                <span>Drag & drop files here or click to select</span>
+                <input #fileInput type="file" (change)="handleEditFileUpload($event)" class="file-input" multiple style="display:none;" />
+              </div>
+              <div *ngIf="editProjectFileUrls.length" class="uploaded-files-list">
+                <div *ngFor="let url of editProjectFileUrls; let i = index">
+                  <ng-container [ngSwitch]="getFileType(url)">
+                    <img *ngSwitchCase="'image'" [src]="url" alt="Attachment" style="max-width: 60px; max-height: 60px; margin-right: 8px;" />
+                    <i *ngSwitchCase="'pdf'" class="pi pi-file-pdf"></i>
+                    <i *ngSwitchDefault class="pi pi-file"></i>
+                  </ng-container>
+                  <button type="button" class="remove-file-btn" (click)="removeEditFile(i)">
+                    <i class="pi pi-trash"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Assigned Materials Section -->
+          <div class="form-section" *ngIf="editProject.materials.length > 0">
+            <div class="section-header">
+              <h3 class="section-title">
+                <i class="pi pi-list"></i>
+                Assigned Materials
+              </h3>
+            </div>
+
+            <div class="selected-materials-table">
+              <table class="materials-table">
+                <thead>
+                  <tr>
+                    <th>Brand</th>
+                    <th>Model</th>
+                    <th>Supplier</th>
+                    <th>Cost</th>
+                    <th>Quantity</th>
+                    <th>Profit Margin</th>
+                    <th>Actual Cost</th>
+                    <th>Status</th>
+                    <th>Brochure</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let material of editProject.materials" [class.rejected-row]="material.status === 'rejected'">
+                    <td [class.rejected-text]="material.status === 'rejected'">{{ material.brand || 'N/A' }}</td>
+                    <td [class.rejected-text]="material.status === 'rejected'">{{ material.model || 'N/A' }}</td>
+                    <td [class.rejected-text]="material.status === 'rejected'">{{ material.supplier || 'N/A' }}</td>
+                    <td [class.rejected-text]="material.status === 'rejected'">${{ material.cost || 'N/A' }}</td>
+                    <td [class.rejected-text]="material.status === 'rejected'">
+                      <input
+                        type="number"
+                        [(ngModel)]="material.quantity"
+                        min="1"
+                        [disabled]="material.status === 'rejected'"
+                        (change)="updateActualCostInEdit(material)"
+                        class="quantity-input"
+                      />
+                    </td>
+                    <td [class.rejected-text]="material.status === 'rejected'">
+                      <input
+                        type="number"
+                        [(ngModel)]="material.profitMargin"
+                        min="0"
+                        placeholder="20"
+                        class="margin-input"
+                        [disabled]="material.status === 'rejected'"
+                        (change)="updateActualCostInEdit(material)"
+                      />
+                    </td>
+                    <td>
+                      {{ material.status === 'rejected' ? 'REJECTED' : (material.actual_cost | currency) }}
+                    </td>
+                    <td>
+                      <span class="status-badge"
+                            [class.rejected]="material.status === 'rejected'"
+                            [class.approved]="material.status === 'approved'">
+                        {{ material.status === 'rejected' ? 'Rejected' : 'Approved' }}
+                      </span>
+                    </td>
+                    <td>
+                      <a *ngIf="material.brochure_url"
+                         href="{{material.brochure_url}}"
+                         target="_blank"
+                         class="brochure-link"
+                         title="View Brochure">
+                        <i class="pi pi-file-pdf"></i>
+                      </a>
+                      <span *ngIf="!material.brochure_url" class="no-brochure">N/A</span>
+                    </td>
+                    <td class="action-buttons">
+                      <div class="action-buttons">
+                        <button *ngIf="material.status !== 'rejected'" class="action-btn reject-btn" title="Reject" (click)="rejectMaterialInEdit(material)">
+                          <i class="pi pi-times"></i>
+                        </button>
+                        <button *ngIf="material.status === 'rejected'" class="action-btn approve-btn" title="Approve" (click)="approveMaterialInEdit(material)">
+                          <i class="pi pi-check"></i>
+                        </button>
+                        <button class="action-btn remove-btn" (click)="removeSelectedEquipment(material.equipment_id)" title="Remove">
+                          <i class="pi pi-trash"></i>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Financial Summary -->
+          <div class="financial-summary" *ngIf="editProject.materials.length > 0">
+            <div class="summary-card">
+              <h3 class="summary-title">Financial Summary</h3>
+              <div class="summary-items">
+                <div class="summary-item">
+                  <span class="label">Subtotal:</span>
+                  <span class="value">{{ getEditProjectSubtotal() | currency:'PHP' }}</span>
+                </div>
+                <div class="summary-item">
+                  <span class="label">VAT (12%):</span>
+                  <span class="value">{{ getEditProjectVAT() | currency:'PHP' }}</span>
+                </div>
+                <div class="summary-item total">
+                  <span class="label">Total Cost:</span>
+                  <span class="value">{{ getEditProjectTotal() | currency:'PHP' }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="modal-footer">
+          <button class="btn-secondary" (click)="closeEditModal()">
+            <i class="pi pi-times"></i>
+            Cancel
+          </button>
+          <button class="btn-primary" (click)="saveEditedProject()">
+            <i class="pi pi-save"></i>
+            Save Changes
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal-backdrop" *ngIf="showDeleteModal">
+      <div class="modal-content delete-modal">
+        <!-- Modal Header -->
+        <div class="modal-header">
+          <div class="header-content">
+            <div class="header-info">
+              <h2 class="modal-title">
+                <i class="pi pi-exclamation-triangle"></i>
+                Confirm Deletion
+              </h2>
+              <p class="modal-subtitle">This action cannot be undone</p>
+            </div>
+            <button class="modal-close" (click)="closeDeleteModal()" [disabled]="isDeleting">
+              <i class="pi pi-times"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Modal Body -->
+        <div class="modal-body">
+          <div class="delete-warning">
+            <div class="warning-icon">
+              <i class="pi pi-exclamation-triangle"></i>
+            </div>
+            <div class="warning-content">
+              <h3 class="warning-title">Delete Project</h3>
+              <p class="warning-message">
+                Are you sure you want to delete <strong>"{{selectedProject?.name}}"</strong>?
+              </p>
+              <div class="warning-details">
+                <div class="detail-item">
+                  <i class="pi pi-box"></i>
+                  <span>{{selectedProject?.materials?.length || 0}} materials will be restored to inventory</span>
+                </div>
+                <div class="detail-item">
+                  <i class="pi pi-calendar"></i>
+                  <span>Project created on {{selectedProject?.created_at | date:'mediumDate'}}</span>
+                </div>
+                <div class="detail-item" *ngIf="selectedProject?.client_name">
+                  <i class="pi pi-user"></i>
+                  <span>Client: {{selectedProject?.client_name}}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="modal-footer">
+          <div class="action-buttons">
+            <button class="action-btn cancel-btn"
+                    (click)="closeDeleteModal()"
+                    [disabled]="isDeleting">
+              <i class="pi pi-times"></i>
+              Cancel
+            </button>
+            <button class="action-btn delete-btn"
+                    *ngIf="selectedProject?.id"
+                    (click)="deleteProject(selectedProject.id); closeDeleteModal();"
+                    [disabled]="isDeleting">
+              <i class="pi pi-trash" *ngIf="!isDeleting"></i>
+              <i class="pi pi-spin pi-spinner" *ngIf="isDeleting"></i>
+              <span *ngIf="!isDeleting">Delete Project</span>
+              <span *ngIf="isDeleting">Deleting...</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- 🌟 Project Details Modal -->
+    <div class="modal-backdrop" *ngIf="showProjectDetailsModal" style="margin-right: 200px;">
+      <div class="modal-content project-details-modal">
+        <!-- Modal Header -->
+        <div class="modal-header">
+          <div class="header-content">
+            <div class="project-info">
+              <h2 class="modal-title">{{ selectedProject?.name || 'Project Details' }}</h2>
+              <div class="meta-info">
+                <span class="project-count">{{ selectedProject?.materials?.length || 0 }} materials</span>
+                <span class="separator">•</span>
+                <span class="status" [ngClass]="getStatusSeverity(selectedProject?.delivery_status)">
+                  {{ getDisplayStatus(selectedProject?.delivery_status) || 'Active' }}
+                </span>
+              </div>
+            </div>
+            <button class="modal-close" (click)="closeProjectDetailsModal()">
+              <i class="pi pi-times"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Project Overview -->
+        <div class="project-overview">
+          <div class="overview-header">
+            <div class="project-info">
+              <div class="project-avatar-large">
+                <i class="pi pi-folder"></i>
+              </div>
+              <div class="project-details-large">
+                <h3 class="project-title">{{ selectedProject?.name || 'Unnamed project' }}</h3>
+                <div class="project-meta">
+                  <div class="meta-left">
+                    <span class="project-amount-large">{{ selectedProject?.total | currency }}</span>
+                    <span class="separator">•</span>
+                    <span class="project-status" [ngClass]="getStatusSeverity(selectedProject?.delivery_status)">
+                      {{ getDisplayStatus(selectedProject?.delivery_status) || 'Active' }}
+                    </span>
+                  </div>
+                  <button class="download-pdf-btn" (click)="downloadProjectAsPDF()" title="Download as PDF">
+                    <i class="pi pi-download"></i> Download as PDF
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Project Details Grid -->
+        <div class="details-grid">
+          <!-- Basic Information -->
+          <div class="detail-card">
+            <h3 class="section-title">
+              <i class="pi pi-info-circle"></i>
+              Basic Information
+            </h3>
+            <div class="detail-content">
+              <div class="detail-row">
+                <span class="label">Project Name</span>
+                <span class="value">{{ selectedProject?.name || 'N/A' }}</span>
+              </div>
+              <div class="detail-row">
+                <span class="label">Client Name</span>
+                <span class="value">{{ selectedProject?.client_name || 'N/A' }}</span>
+              </div>
+              <div class="detail-row">
+                <span class="label">Description</span>
+                <span class="value description">{{ selectedProject?.description || 'No description available' }}</span>
+              </div>
+              <div class="detail-row">
+                <span class="label">Client Address</span>
+                <span class="value">{{ selectedProject?.client_address || 'N/A' }}</span>
+              </div>
+              <div class="detail-row">
+                <span class="label">Client Email</span>
+                <span class="value">{{ selectedProject?.client_email || 'N/A' }}</span>
+              </div>
+              <div class="detail-row">
+                <span class="label">Client Phone</span>
+                <span class="value">{{ selectedProject?.client_phone || 'N/A' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Financial Summary -->
+          <div class="detail-card">
+            <h3 class="section-title">
+              <i class="pi pi-dollar"></i>
+              Financial Summary
+            </h3>
+            <div class="detail-content">
+              <div class="detail-row highlight">
+                <span class="label">Total Amount</span>
+                <span class="value amount">{{ selectedProject?.total | currency }}</span>
+              </div>
+              <div class="detail-row">
+                <span class="label">Subtotal</span>
+                <span class="value">{{ selectedProject?.subtotal | currency }}</span>
+              </div>
+              <div class="detail-row">
+                <span class="label">VAT (12%)</span>
+                <span class="value">{{ selectedProject?.vat | currency }}</span>
+              </div>
+              <div class="detail-row">
+                <span class="label">Project Status</span>
+                <span class="value">{{ getDisplayStatus(selectedProject?.delivery_status) || 'Active' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Materials Information -->
+          <div class="detail-card" *ngIf="selectedProject?.materials?.length">
+            <h3 class="section-title">
+              <i class="pi pi-box"></i>
+              Materials Overview
+            </h3>
+            <div class="detail-content">
+              <div class="detail-row highlight">
+                <span class="label">Total Materials</span>
+                <span class="value amount">{{ selectedProject.materials.length }}</span>
+              </div>
+              <div class="materials-list">
+                <div class="detail-row" *ngFor="let material of selectedProject.materials.slice(0, 3)">
+                  <span class="material-info">
+                    <span class="material-name">{{ material.model }}</span>
+                    <span class="material-quantity">{{ material.quantity }} units</span>
+                  </span>
+                  <span class="material-cost">{{ (material.actual_cost | currency) || 'N/A' }}</span>
+                </div>
+                <div class="detail-row" *ngIf="selectedProject.materials.length > 3">
+                  <span class="value">+{{ selectedProject.materials.length - 3 }} more materials</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Attachments Section -->
+          <div class="detail-card" *ngIf="selectedProject?.file_url">
+            <h3 class="section-title">
+              <i class="pi pi-paperclip"></i>
+              Attachments
+            </h3>
+            <div class="detail-content">
+              <div class="attachment-info">
+                <div class="attachment-preview">
+                  <i class="pi pi-file-pdf"></i>
+                  <span class="attachment-name">Project Document</span>
+                </div>
+                <button class="download-button" (click)="viewFileAttached(selectedProject.file_url)">
+                  <i class="pi pi-eye"></i>
+                  <span>View File</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Materials Table Section -->
+        <div class="materials-section" *ngIf="selectedProject?.materials?.length">
+          <h3 class="section-title">
+            <i class="pi pi-list"></i>
+            Materials Used
+          </h3>
+          <div class="materials-table-container">
+            <table class="materials-table">
+              <thead>
+                <tr>
+                  <th>Material Name</th>
+                  <th class="highlight">Quantity</th>
+                  <th>SRP (each)</th>
+                  <th class="highlight">Total</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let material of selectedProject?.materials"
+                    [class.rejected-row]="material.status === 'rejected'">
+                  <td [class.rejected-text]="material.status === 'rejected'">{{ material.name }}</td>
+                  <td [class.rejected-text]="material.status === 'rejected'">{{ material.quantity }}</td>
+                  <td [class.rejected-text]="material.status === 'rejected'">{{ material.srp | currency:'PHP' }}</td>
+                  <td [class.rejected-text]="material.status === 'rejected'">
+                    {{ material.actual_cost | currency:'PHP' }}
+                  </td>
+                  <td>
+                    <span class="status-badge"
+                          [class.rejected]="material.status === 'rejected'"
+                          [class.approved]="material.status === 'approved'">
+                      {{ material.status || 'approved' }}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="modal-actions">
+          <button
+          class="deliver-btn"
+          *ngIf="selectedProject?.user_id === userId"
+          (click)="markAsDelivered(selectedProject)"
+          [disabled]="selectedProject?.delivery_status === 'delivering' || selectedProject?.delivery_status === 'delivered'"
+        >
+          <i class="pi pi-truck"></i>
+          Deliver Project
+        </button>
+        </div>
+      </div>
+    </div>
+    <!-- End of Project Details Modal -->
+    <!-- Equipment Details Modal -->
+    <div class="modal-backdrop" *ngIf="showEquipmentDetailsModal && selectedEquipmentDetails">
+      <div class="modal-content equipment-modal">
+
+        <!-- Modal Header -->
+        <div class="modal-header">
+          <h2 class="modal-title">Equipment Details</h2>
+          <span class="close-btn" (click)="closeEquipmentDetailsModal()">&times;</span>
+        </div>
+
+        <!-- Modal Body -->
+        <div class="modal-body" *ngIf="selectedEquipmentDetails as details">
+          <div class="equipment-details">
+
+            <!-- Equipment Image -->
+            <div class="equipment-image">
+              <img *ngIf="details?.product_images?.length"
+                  [src]="details?.product_images?.[0] ?? 'assets/default-image.png'"
+                  alt="Product Image"
+                  style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;" />
+              <span *ngIf="!details?.product_images?.length">No image</span>
+            </div>
+
+
+            <!-- Equipment Info -->
+            <div class="detail-row">
+              <h3>{{ details?.name }}</h3>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Brand:</span>
+              <span class="detail-value">{{ details?.brand }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Model:</span>
+              <span class="detail-value">{{ details?.model }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">SRP:</span>
+              <span class="detail-value">₱{{ details?.srp }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Supplier:</span>
+              <span class="detail-value">{{ details?.supplier }}</span>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <!-- <div class="modal-footer">
+          <button class="action-btn save-btn" (click)="closeEquipmentDetailsModal()">
+            <i class="fas fa-check"></i> Done
+          </button>
+        </div> -->
+
+      </div>
+    </div>
+
+
+    <!-- 🖼️ Image Modal -->
+    <div class="modal-backdrop" *ngIf="showImageModal">
+      <div class="modal-content image-modal">
+        <span class="close-btn" (click)="closeImageModal()">&times;</span>
+        <img [src]="selectedImageUrl" alt="Attached File" class="attached-image" />
+      </div>
+    </div>
+
+  </div>
+</div>
+<!-- Toast Notification -->
+<!-- <div *ngIf="showToast" class="toast">
+  {{ toastMessage }}
+</div> -->
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" *ngIf="isLoading">
+  <div class="loading-content">
+    <div class="logo-loader">
+      <div class="logo-glow"></div>
+      <img src="/images/quanby.png" alt="Quanby Logo">
+    </div>
+    <h3>Loading Projects...</h3>
+  </div>
+</div>
+
+<!-- Add this overlay at the root of your modal area (above the modal content) -->
+<div class="modal-loading-overlay" *ngIf="isModalLoading">
+  <div class="modal-loading-spinner">
+    <i class="pi pi-spin pi-spinner"></i>
+    <span>Loading...</span>
+  </div>
+</div>

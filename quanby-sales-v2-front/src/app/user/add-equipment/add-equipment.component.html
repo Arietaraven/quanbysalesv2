@@ -1,0 +1,1182 @@
+<h2 mat-dialog-title class="dialog-header">
+  {{ isEditMode ? 'Edit Equipment' : 'Add Equipment' }}
+  <button mat-icon-button class="close-button" (click)="onClose()" aria-label="Close dialog">
+    <mat-icon>close</mat-icon>
+  </button>
+</h2>
+
+<mat-dialog-content class="modal-content" [@dialogContainer]>
+  <div class="overlay" *ngIf="isSubmitting">
+    <mat-spinner diameter="50"></mat-spinner>
+    <p>{{ isEditMode ? 'Updating...' : 'Saving...' }}</p>
+  </div>
+
+  <div class="equipment-container">
+    <!-- Product Type Selector -->
+    <div class="form-type-selector">
+      <label class="form-type-label">Select Product Type</label>
+      <div class="product-type-cards">
+        <div class="product-type-card" 
+             [class.selected]="selectedFormType === 'inHouse'"
+             (click)="selectedFormType = 'inHouse'">
+          <div class="card-icon">
+            <mat-icon>business</mat-icon>
+          </div>
+          <div class="card-content">
+            <h4>Operational Equipment</h4>
+            <p>For internal company use</p>
+          </div>
+          <div class="card-check" *ngIf="selectedFormType === 'inHouse'">
+            <mat-icon>check_circle</mat-icon>
+          </div>
+        </div>
+        
+        <div class="product-type-card" 
+             [class.selected]="selectedFormType === 'pcParts'"
+             (click)="selectedFormType = 'pcParts'">
+          <div class="card-icon">
+            <mat-icon>attach_money</mat-icon>
+          </div>
+          <div class="card-content">
+            <h4>For Sale</h4>
+            <p>Products to sell to customers</p>
+          </div>
+          <div class="card-check" *ngIf="selectedFormType === 'pcParts'">
+            <mat-icon>check_circle</mat-icon>
+          </div>
+        </div>
+        
+        <div class="product-type-card" 
+             [class.selected]="selectedFormType === 'package'"
+             (click)="selectedFormType = 'package'">
+          <div class="card-icon">
+            <mat-icon>inventory_2</mat-icon>
+          </div>
+          <div class="card-content">
+            <h4>Package/Bundle Deal</h4>
+            <p>Multiple items sold together</p>
+          </div>
+          <div class="card-check" *ngIf="selectedFormType === 'package'">
+            <mat-icon>check_circle</mat-icon>
+          </div>
+        </div>
+      </div>
+      <small class="form-text text-muted">Select the appropriate category for your equipment</small>
+    </div>
+
+    <!-- For Sale Equipment Form -->
+    <div *ngIf="selectedFormType === 'pcParts'">
+      <div class="form-row" *ngIf="selectedFormType === 'pcParts'">
+        <div class="form-group" *ngFor="let equipment of equipmentDataArray; let i = index">
+          <label>Ownership Type</label>
+          <select class="form-control" [(ngModel)]="equipment.ownership_type" name="ownership_type{{i}}" required title="Specify who owns this equipment">
+            <option value="" disabled selected>Select Ownership</option>
+            <option value="government">🏛️ Government - Equipment owned by government entity</option>
+            <option value="private">🏢 Private - Equipment owned by private company</option>
+          </select>
+          <small class="form-text text-muted">This determines the ownership classification of the equipment</small>
+        </div>
+      </div>
+
+      <div class="equipment-box" *ngFor="let equipment of equipmentDataArray; let i = index">
+        <form (ngSubmit)="onSubmit(); $event.preventDefault()">
+          <h3>Product #{{i + 1}}</h3>
+
+          <!-- Basic Information -->
+          <div class="section-group">
+            <h3>Basic Information</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Category</label>
+                <select class="form-control" [(ngModel)]="equipment.category" name="category{{i}}" (change)="onCategoryChange(equipment, i)" title="Select the product category">
+                  <option value="" disabled>Select a PC Part Category</option>
+                  <option *ngFor="let cat of pcPartCategories" [value]="cat">{{ cat }}</option>
+                </select>
+                <small class="form-text text-muted">Choose the appropriate category for your product</small>
+                <div *ngIf="equipment.category === 'Others'" class="form-group mt-2">
+                  <label>Specify Category</label>
+                  <input type="text" class="form-control" [(ngModel)]="customCategoryInputs[i]" name="customCategoryInput{{i}}" placeholder="Enter custom category (e.g., Custom Hardware, Specialized Equipment)" required title="Enter a custom category name" />
+                  <small class="form-text text-muted">Specify a custom category if none of the predefined options fit</small>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Product Model</label>
+                <!-- Show dropdown for categories with specific models -->
+                <select *ngIf="hasCategoryModels(equipment.category)" 
+                        [(ngModel)]="equipment.model" 
+                        name="model{{i}}" 
+                        class="form-control" 
+                        required
+                        title="Select the specific model of the product">
+                  <option value="" disabled selected>Select Model</option>
+                  <option *ngFor="let model of getCategoryModels(equipment.category)" [value]="model">
+                    {{ model }}
+                  </option>
+                  <option value="Others">Others (Custom Model)</option>
+                </select>
+                <small class="form-text text-muted">Choose from predefined models or select 'Others' for custom</small>
+                <!-- Show custom input when "Others" is selected -->
+                <input *ngIf="equipment.model === 'Others'" 
+                       type="text" 
+                       [(ngModel)]="customModelInputs[i]" 
+                       name="customModelInput{{i}}" 
+                       placeholder="Enter custom model (e.g., Custom RTX 4090, Special Edition)" 
+                       class="form-control mt-2" 
+                       (input)="onCustomModelInputChange(equipment.category, customModelInputs[i], i, false)"
+                       required 
+                       title="Enter a custom model name" />
+                <small class="form-text text-muted">Specify the exact model name if not in the dropdown</small>
+                <!-- Show regular input for other categories -->
+                <input *ngIf="!hasCategoryModels(equipment.category)" 
+                       type="text" 
+                       [(ngModel)]="equipment.model" 
+                       name="model{{i}}" 
+                       placeholder="Enter Model (e.g., RTX 4090, iPhone 15 Pro)" 
+                       required 
+                       title="Enter the product model name" />
+                <small class="form-text text-muted">Enter the specific model name of the product</small>
+              </div>
+              <div class="form-group">
+                <label>Product Brand/Name</label>
+                <!-- Show dropdown for categories with specific brands -->
+                <select *ngIf="hasCategoryBrands(equipment.category)" 
+                        [(ngModel)]="equipment.brand" 
+                        name="brand{{i}}" 
+                        class="form-control" 
+                        required
+                        title="Select the brand or manufacturer of the product">
+                  <option value="" disabled selected>Select Brand</option>
+                  <option *ngFor="let brand of getCategoryBrands(equipment.category)" [value]="brand">
+                    {{ brand }}
+                  </option>
+                  <option value="Others">Others (Custom Brand)</option>
+                </select>
+                <small class="form-text text-muted">Choose from popular brands or select 'Others' for custom</small>
+                <!-- Show custom input when "Others" is selected -->
+                <input *ngIf="equipment.brand === 'Others'" 
+                       type="text" 
+                       [(ngModel)]="customBrandInputs[i]" 
+                       name="customBrandInput{{i}}" 
+                       placeholder="Enter custom brand (e.g., Custom Brand, Local Manufacturer)" 
+                       class="form-control mt-2" 
+                       (input)="onCustomBrandInputChange(equipment.category, customBrandInputs[i], i, false)"
+                       required 
+                       title="Enter a custom brand name" />
+                <small class="form-text text-muted">Specify the brand name if not in the dropdown</small>
+                <!-- Show regular input for other categories -->
+                <input *ngIf="!hasCategoryBrands(equipment.category)" 
+                       type="text" 
+                       [(ngModel)]="equipment.brand" 
+                       name="brand{{i}}" 
+                       placeholder="Enter Brand (e.g., NVIDIA, Apple, Samsung)" 
+                       required 
+                       title="Enter the product brand name" />
+                <small class="form-text text-muted">Enter the manufacturer or brand name of the product</small>
+              </div>
+            </div>
+            <div class="form-group full-width">
+              <label>Product Specifications/Description</label>
+              <div class="description-container">
+                <textarea [(ngModel)]="equipment.description" name="description{{i}}" rows="3" placeholder="Enter detailed product description, specifications, features, and benefits" title="Provide a comprehensive description of the product"></textarea>
+                <button type="button" class="generate-btn" (click)="generateDescription(i)" [disabled]="!equipment.brand || !equipment.model || !equipment.category" title="AI will generate a description based on brand, model, and category">
+                  <mat-icon>auto_awesome</mat-icon>
+                  Generate Description
+                </button>
+              </div>
+              <small class="form-text text-muted">Describe the product's features, specifications, and benefits. Use the Generate button for AI assistance.</small>
+            </div>
+            <div class="form-group">
+              <label>Upload Brochure</label>
+              <div class="file-upload-area brochure-upload"
+                   (dragover)="onDragOver($event, getDropzoneId('brochure', i))"
+                   (dragleave)="onDragLeave($event, getDropzoneId('brochure', i))"
+                   (drop)="onBrochureDrop($event, getDropzoneId('brochure', i), i)"
+                   (click)="triggerBrochureInput(i)"
+                   [class.drag-over]="dragOverId === getDropzoneId('brochure', i)"
+                   [class.uploading]="uploadingStates.brochures[i]"
+                   [class.has-file]="uploadedFiles.brochures[i]"
+                   title="Click or drag to upload product brochure or documentation">
+                <div class="upload-content">
+                  <mat-icon>description</mat-icon>
+                  <div>
+                    <div class="upload-title">Drag brochure here</div>
+                    <div class="upload-subtitle">Supports: PDF, DOC, DOCX, PPT, PPTX (Max 10MB)</div>
+                  </div>
+                </div>
+
+                <!-- File Indicator -->
+                <div class="file-indicator" *ngIf="uploadedFiles.brochures[i]">
+                  <mat-icon class="file-icon">description</mat-icon>
+                  <span>Uploaded</span>
+                </div>
+
+                <!-- File Info -->
+                <div class="file-info" *ngIf="uploadedFiles.brochures[i]">
+                  <div class="file-details">
+                    <span class="file-name">{{ uploadedFiles.brochures[i].name }}</span>
+                    <span class="file-size">{{ uploadedFiles.brochures[i].size }}</span>
+                  </div>
+                  <button type="button"
+                          class="remove-btn-icon"
+                          (click)="removeBrochure(i); $event.stopPropagation()"
+                          title="Remove brochure">
+                    <i class="pi pi-trash"></i>
+                  </button>
+                </div>
+              </div>
+              <input type="file"
+       #fileInput
+       [id]="'hiddenFileInput' + i"
+       (change)="handleFileInput($event, i)"
+       multiple
+       accept="image/*"
+       style="opacity:0;position:absolute;left:-9999px;" />
+            </div>
+          </div>
+
+          <!-- Supplier & Cost Information -->
+          <div class="section-group">
+            <h3>Supplier & Cost Information</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Supplier*</label>
+                <select [(ngModel)]="equipment.supplier" name="supplier{{i}}" (change)="onSupplierChange($event, i)" required [disabled]="isSupplierLocked" title="Select the supplier who provided this product">
+                  <option value="" disabled selected>Select Supplier</option>
+                  <option *ngFor="let supplier of suppliers" [value]="supplier.supplier_name">
+                    {{ supplier.supplier_name }}
+                  </option>
+                </select>
+                <small class="form-text text-muted">Choose the supplier who provided this product</small>
+                <span *ngIf="isSupplierLocked" style="font-size:12px;color:#888;display:block;margin-top:2px;">
+                  <mat-icon style="font-size:14px;vertical-align:middle;">lock</mat-icon> Supplier is set by profile
+                </span>
+              </div>
+              <div class="form-group" *ngIf="supplierEquipments.length > 0">
+                <label>Use Existing Equipment</label>
+                <select (change)="selectExistingEquipment($event, i)" title="Quickly fill form with existing equipment data">
+                  <option value="">-- Select Equipment --</option>
+                  <option *ngFor="let item of supplierEquipments" [value]="item.id">
+                    {{ item.model }}
+                  </option>
+                </select>
+                <small class="form-text text-muted">Quickly populate form with data from existing equipment</small>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Supplier Cost*</label>
+                <input type="number" [(ngModel)]="equipment.supplier_cost" name="supplier_cost{{i}}" placeholder="Enter Supplier Cost (e.g., 1500.00)" required title="Enter the cost from the supplier" />
+                <small class="form-text text-muted">The amount paid to the supplier for this product</small>
+              </div>
+              <div class="form-group">
+                <label>SRP*</label>
+                <input type="number" [(ngModel)]="equipment.srp" name="srp{{i}}" placeholder="Enter SRP (e.g., 2000.00)" required title="Enter the suggested retail price" />
+                <small class="form-text text-muted">Suggested Retail Price - the price you will sell this for</small>
+              </div>
+              <div class="form-group">
+                <label>Quantity*</label>
+                <input type="number" [(ngModel)]="equipment.quantity" name="quantity{{i}}" placeholder="Enter Quantity (e.g., 10)" required title="Enter the number of units available" />
+                <small class="form-text text-muted">Number of units available for sale</small>
+              </div>
+              <div class="form-group">
+                <label>Box Quantity</label>
+                <input type="number" [(ngModel)]="equipment.box_quantity" name="box_quantity{{i}}" placeholder="Enter Box Quantity (e.g., 5)" min="0" title="Enter the number of boxes if applicable" />
+                <small class="form-text text-muted">Number of boxes containing the product (optional)</small>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stock & Location -->
+          <div class="section-group">
+            <h3>Stock & Location</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Location*</label>
+                <input type="text" [(ngModel)]="equipment.location" name="location{{i}}" placeholder="Enter Storage Location (e.g., Warehouse A, Shelf B3)" required title="Enter where the product is stored" />
+                <small class="form-text text-muted">Specify the physical location where this product is stored</small>
+              </div>
+              <div class="form-group">
+                <label>Condition*</label>
+                <select [(ngModel)]="equipment.condition" name="condition{{i}}" required title="Select the current condition of the product">
+                  <option value="" disabled selected>Select Condition</option>
+                  <option value="New">New - Unused, original packaging</option>
+                  <option value="Used">Used - Previously owned or used</option>
+                </select>
+                <small class="form-text text-muted">Indicate whether the product is new or used</small>
+              </div>
+              <div class="form-group">
+                <label>Damage Status</label>
+                <select [(ngModel)]="equipment.damaged" name="damaged{{i}}" (change)="onDamagedRadioChange(equipment, equipment.damaged)" title="Indicate if the product is damaged">
+                  <option [ngValue]="false">Not Damaged - Product is in good condition</option>
+                  <option [ngValue]="true">Damaged - Product has defects or damage</option>
+                </select>
+                <small class="form-text text-muted">Mark if the product has any damage or defects</small>
+              </div>
+            </div>
+          </div>
+
+           <!-- Repair Logs (Conditional) -->
+           <div class="section-group" *ngIf="equipment.damaged">
+            <h3>Repair Information</h3>
+            <div class="form-group">
+              <label>Return Slip</label>
+              <div class="file-upload-area brochure-upload"
+                   (dragover)="onDragOver($event, getDropzoneId('returnSlip', i))"
+                   (dragleave)="onDragLeave($event, getDropzoneId('returnSlip', i))"
+                   (drop)="onReturnSlipDrop($event, getDropzoneId('returnSlip', i), i)"
+                   (click)="triggerReturnSlipInput(i)"
+                   [class.drag-over]="dragOverId === getDropzoneId('returnSlip', i)"
+                   [class.uploading]="uploadingStates.returnSlips[i]"
+                   [class.has-file]="uploadedFiles.returnSlips[i]"
+                   title="Upload documentation for damaged product returns">
+                <div class="upload-content">
+                  <mat-icon>receipt</mat-icon>
+                  <div>
+                    <div class="upload-title">Click to upload or drag return slip here</div>
+                    <div class="upload-subtitle">Supports: PDF, DOC, DOCX, JPG, PNG (Max 10MB)</div>
+                  </div>
+                </div>
+
+                <!-- File Indicator -->
+                <div class="file-indicator" *ngIf="uploadedFiles.returnSlips[i]">
+                  <mat-icon class="file-icon">receipt</mat-icon>
+                  <span>Uploaded</span>
+                </div>
+
+                <!-- File Info -->
+                <div class="file-info" *ngIf="uploadedFiles.returnSlips[i]">
+                  <div class="file-details">
+                    <span class="file-name">{{ uploadedFiles.returnSlips[i].name }}</span>
+                    <span class="file-size">{{ uploadedFiles.returnSlips[i].size }}</span>
+                  </div>
+                  <button type="button"
+                          class="remove-btn-icon"
+                          (click)="removeReturnSlip(i); $event.stopPropagation()"
+                          title="Remove return slip">
+                    <i class="pi pi-trash"></i>
+                  </button>
+                </div>
+              </div>
+              <input type="file"
+                     #returnSlipInput
+                     [id]="'hiddenReturnSlipInput' + i"
+                     (change)="handleReturnSlip($event, i)"
+                     accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                     style="display: none;" />
+            </div>
+            <div *ngFor="let log of equipment.repair_logs; let j = index" class="repair-log">
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Repair Details</label>
+                  <input type="text" [(ngModel)]="log.repair_details" name="repair_logs_{{i}}_{{j}}" placeholder="Enter repair details (e.g., Screen replacement, motherboard repair)" title="Describe what repairs were done" />
+                  <small class="form-text text-muted">Describe the specific repairs performed</small>
+                </div>
+                <div class="form-group">
+                  <label>Status</label>
+                  <select [(ngModel)]="log.repair_status" name="repair_status_{{i}}_{{j}}" title="Select the current status of the repair">
+                    <option value="New">New - Repair request submitted</option>
+                    <option value="Pending">Pending - Repair in progress</option>
+                    <option value="Completed">Completed - Repair finished</option>
+                  </select>
+                  <small class="form-text text-muted">Current status of the repair work</small>
+                </div>
+                <div class="form-group">
+                  <label>Date</label>
+                  <input type="date" [(ngModel)]="log.repair_date" [value]="log.repair_date || (today | date:'yyyy-MM-dd')" name="repair_date_{{i}}_{{j}}" title="Select the date of the repair" />
+                  <small class="form-text text-muted">Date when the repair was performed</small>
+                </div>
+                <button type="button" class="remove-btn-icon" (click)="removeRepairLog(equipment, j)" title="Remove this repair log entry">
+                  <i class="pi pi-trash"></i>
+                </button>
+              </div>
+            </div>
+            <button type="button" class="btn-add-small" (click)="addRepairLog(equipment)" title="Add a new repair log entry">Add Repair Log</button>
+          </div>
+
+          <!-- Additional Information -->
+          <div class="section-group">
+            <h3>Additional Information</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Variety</label>
+                <input type="text" [(ngModel)]="equipment.variety" name="variety{{i}}" placeholder="Enter Color, Size, etc. (e.g., Red, 15-inch, 256GB)" title="Enter product variations like color, size, capacity" />
+                <small class="form-text text-muted">Specify product variations like color, size, storage capacity, etc.</small>
+              </div>
+              <div class="form-group">
+                <label>Product Images</label>
+                <div class="file-upload-area"
+                     (dragover)="onDragOver($event, getDropzoneId('image', i))"
+                     (dragleave)="onDragLeave($event, getDropzoneId('image', i))"
+                     (drop)="onFileDrop($event, getDropzoneId('image', i), i)"
+                     (click)="triggerFileInput(i)"
+                     [class.drag-over]="dragOverId === getDropzoneId('image', i)"
+                     [class.uploading]="uploadingStates.images[i]"
+                     title="Upload product photos to showcase the item">
+                  <div class="upload-content">
+                    <mat-icon>cloud_upload</mat-icon>
+                    <div>
+                      <div class="upload-title">Drag files here</div>
+                      <div class="upload-subtitle">Supports: JPG, PNG, GIF (Max 5MB each)</div>
+                    </div>
+                  </div>
+                </div>
+                <input type="file"
+                       #fileInput
+                       [id]="'hiddenFileInput' + i"
+                       (change)="handleFileInput($event, i)"
+                       multiple
+                       accept="image/*"
+                       style="opacity:0;position:absolute;left:-9999px;" />
+                <!-- Debug info -->
+                <!-- <div style="font-size: 12px; color: #666; margin-top: 5px;">
+                  Debug: Click area index {{i}} | FileInput ID: hiddenFileInput{{i}}
+                </div> -->
+              </div>
+            </div>
+            <div class="image-preview-container">
+              <div *ngFor="let img of equipment.product_images; let imgIdx = index" class="image-preview-item">
+                <img [src]="img" class="img-thumbnail has-image" />
+                <button type="button" class="remove-btn-icon" (click)="removeImage(i, imgIdx)" title="Remove image">
+                  <i class="pi pi-trash"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" (click)="removeEquipment(i)" *ngIf="equipmentDataArray.length > 1" class="btn-remove" title="Remove this product from the list">Remove Product</button>
+        </form>
+      </div>
+
+      <div class="action-buttons">
+        <button type="button" (click)="addEquipment()" class="btn btn-primary" [disabled]="isSubmitting" title="Add another product to the list">
+          Add Another Product
+        </button>
+        <button type="submit" class="btn btn-success" (click)="onSubmit()" [disabled]="isSubmitting" title="Save all products to the database">
+          <span *ngIf="!isSubmitting">{{ isEditMode ? 'Update' : 'Save' }} Products</span>
+          <span *ngIf="isSubmitting">Processing...</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- In-House Equipment Form -->
+    <div *ngIf="selectedFormType === 'inHouse'">
+      <div class="equipment-box" *ngFor="let equipment of inhouseEquipmentArray; let i = index">
+        <form (ngSubmit)="submitInhouseEquipment(); $event.preventDefault()">
+          <h3>Operational Equipment #{{i + 1}}</h3>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Product Type*</label>
+              <select [(ngModel)]="equipment.product_type" name="product_type{{i}}" required (change)="onCategoryChange(equipment, i)" title="Select the type of operational equipment">
+                <option *ngFor="let category of productCategories" [value]="category.value">
+                  {{ category.label }}
+                </option>
+              </select>
+              <small class="form-text text-muted">Choose the category of operational equipment</small>
+              <div *ngIf="equipment.product_type === 'others'" class="form-group mt-2">
+                <label>Specify Product Type</label>
+                <input type="text" class="form-control" [(ngModel)]="customInhouseCategoryInputs[i]" name="customInhouseCategoryInput{{i}}" placeholder="Enter custom type (e.g., Specialized Equipment, Custom Hardware)" required title="Enter a custom equipment type" />
+                <small class="form-text text-muted">Specify a custom type if none of the predefined options fit</small>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Name*</label>
+              <input type="text" [(ngModel)]="equipment.name" name="name{{i}}" placeholder="Enter equipment name (e.g., Office Laptop, Conference Projector)" required title="Enter a descriptive name for the equipment" />
+              <small class="form-text text-muted">Give the equipment a descriptive name for easy identification</small>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Brand</label>
+              <!-- Show dropdown for categories with specific brands -->
+              <select *ngIf="hasCategoryBrands(equipment.product_type)" 
+                      [(ngModel)]="equipment.brand" 
+                      name="brand{{i}}" 
+                      class="form-control"
+                      title="Select the brand or manufacturer">
+                <option value="" disabled selected>Select Brand</option>
+                <option *ngFor="let brand of getCategoryBrands(equipment.product_type)" [value]="brand">
+                  {{ brand }}
+                </option>
+                <option value="Others">Others (Custom Brand)</option>
+              </select>
+              <small class="form-text text-muted">Choose from popular brands or select 'Others' for custom</small>
+              <!-- Show custom input when "Others" is selected -->
+              <input *ngIf="equipment.brand === 'Others'" 
+                     type="text" 
+                     [(ngModel)]="customInhouseBrandInputs[i]" 
+                     name="customInhouseBrandInput{{i}}" 
+                     placeholder="Enter custom brand (e.g., Local Brand, Custom Manufacturer)" 
+                     class="form-control mt-2" 
+                     (input)="onCustomBrandInputChange(equipment.product_type, customInhouseBrandInputs[i], i, true)"
+                     title="Enter a custom brand name" />
+              <small class="form-text text-muted">Specify the brand name if not in the dropdown</small>
+              <!-- Show regular input for other categories -->
+              <input *ngIf="!hasCategoryBrands(equipment.product_type)" 
+                     type="text" 
+                     [(ngModel)]="equipment.brand" 
+                     name="brand{{i}}" 
+                     placeholder="Enter Brand (e.g., Dell, HP, Canon)" 
+                     title="Enter the equipment brand name" />
+              <small class="form-text text-muted">Enter the manufacturer or brand name</small>
+            </div>
+            <div class="form-group">
+              <label>Model</label>
+              <!-- Show dropdown for categories with specific models -->
+              <select *ngIf="hasCategoryModels(equipment.product_type)" 
+                      [(ngModel)]="equipment.model" 
+                      name="model{{i}}" 
+                      class="form-control"
+                      title="Select the specific model">
+                <option value="" disabled selected>Select Model</option>
+                <option *ngFor="let model of getCategoryModels(equipment.product_type)" [value]="model">
+                  {{ model }}
+                </option>
+                <option value="Others">Others (Custom Model)</option>
+              </select>
+              <small class="form-text text-muted">Choose from predefined models or select 'Others' for custom</small>
+              <!-- Show custom input when "Others" is selected -->
+              <input *ngIf="equipment.model === 'Others'" 
+                     type="text" 
+                     [(ngModel)]="customInhouseModelInputs[i]" 
+                     name="customInhouseModelInput{{i}}" 
+                     placeholder="Enter custom model (e.g., Custom Laptop, Special Edition)" 
+                     class="form-control mt-2" 
+                     (input)="onCustomModelInputChange(equipment.product_type, customInhouseModelInputs[i], i, true)"
+                     title="Enter a custom model name" />
+              <small class="form-text text-muted">Specify the exact model name if not in the dropdown</small>
+              <!-- Show regular input for other categories -->
+              <input *ngIf="!hasCategoryModels(equipment.product_type)" 
+                     type="text" 
+                     [(ngModel)]="equipment.model" 
+                     name="model{{i}}" 
+                     placeholder="Enter Model (e.g., Latitude 5520, LaserJet Pro)" 
+                     title="Enter the equipment model name" />
+              <small class="form-text text-muted">Enter the specific model name of the equipment</small>
+            </div>
+            <div class="form-group">
+              <label>Quantity*</label>
+              <input type="number" [(ngModel)]="equipment.quantity" name="quantity{{i}}" min="1" placeholder="Enter quantity (e.g., 5)" required title="Enter the number of units" />
+              <small class="form-text text-muted">Number of units of this equipment</small>
+            </div>
+            <div class="form-group">
+              <label>Box Quantity</label>
+              <input type="number" [(ngModel)]="equipment.box_quantity" name="box_quantity{{i}}" placeholder="Enter Box Quantity (e.g., 2)" min="0" title="Enter the number of boxes if applicable" />
+              <small class="form-text text-muted">Number of boxes containing the equipment (optional)</small>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Serial Number*</label>
+              <input
+                type="text"
+                [(ngModel)]="equipment.serial_number"
+                name="serial_number{{i}}"
+                (input)="sanitizeSerialNumberInput($event, equipment)"
+                pattern="[0-9]*"
+                inputmode="numeric"
+                (blur)="generateInhouseBarcode(equipment)"
+                placeholder="Enter serial number (numbers only)"
+                required 
+                title="Enter the equipment serial number (numbers only)" />
+              <small class="form-text text-muted">Enter the unique serial number found on the equipment (numbers only)</small>
+            </div>
+            <div class="form-group">
+              <label>Date Acquired</label>
+              <input type="date" [(ngModel)]="equipment.date_acquired" name="date_acquired{{i}}" title="Select when the equipment was acquired" />
+              <small class="form-text text-muted">Date when the equipment was purchased or acquired</small>
+            </div>
+          </div>
+
+          <!-- Condition Information -->
+          <div class="section-group">
+            <h3>Condition Information</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Condition*</label>
+                <select [(ngModel)]="equipment.condition" name="condition{{i}}" required (change)="onConditionChange(equipment)" title="Select the current operational status">
+                  <option value="" disabled selected>Select Condition</option>
+                  <option value="Working">Working - Equipment is functional and operational</option>
+                  <option value="New">New - Equipment is unused and in original condition</option>
+                  <option value="Inactive">Inactive - Equipment is not in use or out of service</option>
+                </select>
+                <small class="form-text text-muted">Indicate the current operational status of the equipment</small>
+              </div>
+              <div class="form-group">
+                <label>Damage Status</label>
+                <select [(ngModel)]="equipment.damaged" name="inhouseDamaged{{i}}" (change)="onDamagedRadioChange(equipment, equipment.damaged)" title="Indicate if the equipment is damaged">
+                  <option [ngValue]="false">Not Damaged - Equipment is in good condition</option>
+                  <option [ngValue]="true">Damaged - Equipment has defects or damage</option>
+                </select>
+                <small class="form-text text-muted">Mark if the equipment has any damage or defects</small>
+              </div>
+            </div>
+
+            <div *ngIf="equipment.condition === 'Inactive'" class="form-row">
+              <div class="form-group">
+                <label>Reason for Inactivity*</label>
+                <input type="text" [(ngModel)]="equipment.inactive_reason" name="inactive_reason{{i}}" placeholder="Enter reason (e.g., Broken, Outdated, Under Repair)" required title="Explain why the equipment is inactive" />
+                <small class="form-text text-muted">Explain why the equipment is not in use</small>
+              </div>
+              <div class="form-group">
+                <label>Storage Location*</label>
+                <input type="text" [(ngModel)]="equipment.inactive_location" name="inactive_location{{i}}" placeholder="Enter storage location (e.g., Storage Room A, Warehouse B)" required title="Enter where the inactive equipment is stored" />
+                <small class="form-text text-muted">Specify where the inactive equipment is currently stored</small>
+              </div>
+            </div>
+          </div>
+
+          <!-- Repair Logs -->
+          <div class="section-group" *ngIf="equipment.damaged">
+            <h3>Repair Information</h3>
+            <div class="form-group">
+              <label>Return Slip</label>
+              <div class="file-upload-area brochure-upload"
+                   (dragover)="onDragOver($event, getDropzoneId('inhouseReturnSlip', i))"
+                   (dragleave)="onDragLeave($event, getDropzoneId('inhouseReturnSlip', i))"
+                   (drop)="onInhouseReturnSlipDrop($event, getDropzoneId('inhouseReturnSlip', i), i)"
+                   (click)="triggerInhouseReturnSlipInput(i)"
+                   [class.drag-over]="dragOverId === getDropzoneId('inhouseReturnSlip', i)"
+                   [class.uploading]="uploadingStates.inhouseReturnSlips[i]"
+                   [class.has-file]="uploadedFiles.inhouseReturnSlips[i]">
+                <div class="upload-content">
+                  <mat-icon>receipt</mat-icon>
+                  <div>
+                    <div class="upload-title">Click to upload or drag return slip here</div>
+                    <div class="upload-subtitle">Supports: PDF, DOC, DOCX, JPG, PNG (Max 10MB)</div>
+                  </div>
+                </div>
+
+                <!-- File Indicator -->
+                <div class="file-indicator" *ngIf="uploadedFiles.inhouseReturnSlips[i]">
+                  <mat-icon class="file-icon">receipt</mat-icon>
+                  <span>Uploaded</span>
+                </div>
+
+                <!-- File Info -->
+                <div class="file-info" *ngIf="uploadedFiles.inhouseReturnSlips[i]">
+                  <div class="file-details">
+                    <span class="file-name">{{ uploadedFiles.inhouseReturnSlips[i].name }}</span>
+                    <span class="file-size">{{ uploadedFiles.inhouseReturnSlips[i].size }}</span>
+                  </div>
+                  <button type="button"
+                          class="remove-btn-icon"
+                          (click)="removeInhouseReturnSlip(i); $event.stopPropagation()"
+                          title="Remove return slip">
+                    <i class="pi pi-trash"></i>
+                  </button>
+                </div>
+              </div>
+              <input type="file"
+                     #returnSlipInput
+                     [id]="'hiddenReturnSlipInput' + i"
+                     (change)="handleInhouseReturnSlip($event, i)"
+                     accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                     style="display: none;" />
+            </div>
+            <div *ngFor="let log of equipment.repair_logs; let j = index" class="repair-log">
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Repair Details</label>
+                  <input type="text" [(ngModel)]="log.repair_details" name="repair_logs_{{i}}_{{j}}" placeholder="Enter repair details" />
+                </div>
+                <div class="form-group">
+                  <label>Status</label>
+                  <select [(ngModel)]="log.repair_status" name="repair_status_{{i}}_{{j}}">
+                    <option value="New">New</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Completed">Completed</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Date</label>
+                  <input type="date" [(ngModel)]="log.repair_date" [value]="log.repair_date || (today | date:'yyyy-MM-dd')" name="repair_date_{{i}}_{{j}}" />
+                </div>
+                <button type="button" class="remove-btn-icon" (click)="removeInhouseRepairLog(equipment, j)">
+                  <i class="pi pi-trash"></i>
+                </button>
+              </div>
+            </div>
+            <button type="button" class="btn-add-small" (click)="addInhouseRepairLog(equipment)">Add Repair Log</button>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>QR Code</label>
+              <input type="text" [(ngModel)]="equipment.qr_code" name="qr_code{{i}}" readonly placeholder="Auto-Generated" title="QR code is automatically generated from serial number" />
+              <img *ngIf="equipment.qr_code" [src]="equipment.qr_code" alt="QR Code" class="img-thumbnail mt-2" />
+              <small class="form-text text-muted">QR code is automatically generated from the serial number</small>
+            </div>
+            <div class="form-group">
+              <label>Barcode</label>
+              <input type="text" [(ngModel)]="equipment.barcode" name="barcode{{i}}" readonly placeholder="Auto-Generated" title="Barcode is automatically generated from serial number" />
+              <!-- <img *ngIf="equipment.barcode" [src]="equipment.barcode" alt="Barcode" class="img-thumbnail mt-2" /> -->
+              <small class="form-text text-muted">Barcode is automatically generated from the serial number</small>
+            </div>
+          </div>
+
+          <!-- Add this in your template where you want to show the barcode -->
+          <div class="form-group">
+            <label>Barcode Preview</label>
+            <div class="barcode-preview" *ngIf="equipment.barcode">
+              <img [src]="equipment.barcode" alt="Equipment barcode" />
+            </div>
+            <small class="form-text text-muted">Preview of the generated barcode for this equipment</small>
+          </div>
+
+          <div class="form-group">
+            <label>Upload Images</label>
+            <div class="file-upload-area"
+                 (dragover)="onDragOver($event, getDropzoneId('inhouseImage', i))"
+                 (dragleave)="onDragLeave($event, getDropzoneId('inhouseImage', i))"
+                 (drop)="onInhouseFileDrop($event, getDropzoneId('inhouseImage', i), i)"
+                 (click)="triggerInhouseFileInput(i)"
+                 [class.drag-over]="dragOverId === getDropzoneId('inhouseImage', i)"
+                 [class.uploading]="uploadingStates.inhouseImages[i]"
+                 title="Upload photos of the equipment">
+              <div class="upload-content">
+                <mat-icon>cloud_upload</mat-icon>
+                <div>
+                  <div class="upload-title">Click to upload or drag files here</div>
+                  <div class="upload-subtitle">Supports: JPG, PNG, GIF (Max 5MB each)</div>
+                </div>
+              </div>
+            </div>
+            <input type="file"
+                   #inhouseFileInput
+                   [id]="'hiddenInhouseFileInput' + i"
+                   (change)="handleInhouseImageUpload($event, i)"
+                   multiple
+                   accept="image/*"
+                   style="opacity:0;position:absolute;left:-9999px;" />
+            <!-- Debug info -->
+            <div style="font-size: 12px; color: #666; margin-top: 5px;">
+              Debug: Inhouse click area index {{i}} | FileInput ID: hiddenInhouseFileInput{{i}}
+            </div>
+          </div>
+
+          <div class="image-preview-container">
+            <div *ngFor="let img of equipment.images; let imgIdx = index" class="image-preview-item">
+              <img [src]="img" class="img-thumbnail has-image" />
+              <button type="button" class="remove-btn-icon" (click)="removeInhouseImage(i, imgIdx)" title="Remove image">
+                <i class="pi pi-trash"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Add this after the Condition Information section -->
+          <div class="section-group">
+            <h3>Property Details</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Property Number</label>
+                <input
+                  type="text"
+                  [value]="equipment.property_number || 'Auto-generated'"
+                  name="property_number{{i}}"
+                  readonly
+                  class="property-number-input"
+                  title="Property number is automatically generated"
+                />
+                <small class="form-text text-muted">Property number is automatically generated for tracking</small>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>Physical Specifications</label>
+                <input
+                  type="text"
+                  [(ngModel)]="equipment.size"
+                  name="size{{i}}"
+                  placeholder="Size/Dimensions (e.g., 15-inch, 42U)"
+                  title="Enter physical dimensions or specifications"
+                />
+                <small class="form-text text-muted">Enter physical dimensions, size, or specifications</small>
+              </div>
+              <div class="form-group">
+                <label>Color</label>
+                <input
+                  type="text"
+                  [(ngModel)]="equipment.color"
+                  name="color{{i}}"
+                  placeholder="Color specification (e.g., Black, Silver, White)"
+                  title="Enter the color of the equipment"
+                />
+                <small class="form-text text-muted">Specify the color or finish of the equipment</small>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group full-width">
+                <label>Software/License Details</label>
+                <div class="software-details">
+                  <input
+                    type="text"
+                    [(ngModel)]="equipment.software_name"
+                    name="software_name{{i}}"
+                    placeholder="Software/License name (e.g., Windows 11 Pro, Adobe Creative Suite)"
+                    title="Enter the software or license name"
+                  />
+                  <input
+                    type="date"
+                    [(ngModel)]="equipment.subscription_expiry"
+                    name="subscription_expiry{{i}}"
+                    placeholder="License expiry date"
+                    title="Select when the software license expires"
+                  />
+                </div>
+                <small class="form-text text-muted">Enter software details and license expiration date if applicable</small>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" (click)="removeInhouseEquipment(i)" *ngIf="inhouseEquipmentArray.length > 1" class="btn-remove" title="Remove this equipment from the list">Remove Equipment</button>
+        </form>
+      </div>
+
+      <div class="action-buttons">
+        <button type="button" (click)="addInhouseEquipment()" class="btn btn-primary" [disabled]="isSubmitting" title="Add another equipment to the list">
+          Add Another Equipment
+        </button>
+        <button type="submit" class="btn btn-success" (click)="submitInhouseEquipment()" [disabled]="isSubmitting" title="Save all equipment to the database">
+          <span *ngIf="!isSubmitting">Save All Equipment</span>
+          <span *ngIf="isSubmitting">Saving...</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Package/Bundle Equipment Form -->
+    <div *ngIf="selectedFormType === 'package'">
+      <div class="form-row" *ngIf="selectedFormType === 'package'">
+        <div class="form-group" *ngFor="let package of packageDataArray; let i = index">
+          <label>Ownership Type</label>
+          <select class="form-control" [(ngModel)]="package.package_ownership_type" name="package_ownership_type{{i}}" required title="Specify who owns this package">
+            <option value="" disabled selected>Select Ownership</option>
+            <option value="government">🏛️ Government - Package owned by government entity</option>
+            <option value="private">🏢 Private - Package owned by private company</option>
+          </select>
+          <small class="form-text text-muted">This determines the ownership classification of the package</small>
+        </div>
+      </div>
+
+      <div class="equipment-box" *ngFor="let package of packageDataArray; let i = index">
+        <form (ngSubmit)="onSubmitPackage(); $event.preventDefault()">
+          <h3>Package Deal #{{i + 1}}</h3>
+
+          <!-- Package Information -->
+          <div class="section-group">
+            <h3>Package Information</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Package Name*</label>
+                <input type="text" [(ngModel)]="package.package_name" name="package_name{{i}}" placeholder="e.g., AMD Ryzen AM4 Bundle" required title="Enter a descriptive name for the package" />
+                <small class="form-text text-muted">Give the package a descriptive name that explains what's included</small>
+              </div>
+              <div class="form-group">
+                <label>Package Category</label>
+                <select [(ngModel)]="package.package_category" name="package_category{{i}}" required title="Select the type of package deal">
+                  <option value="Package">Package/Bundle - Multiple related items</option>
+                  <option value="Combo">Combo Deal - Items sold together at discount</option>
+                  <option value="Set">Complete Set - All items needed for a purpose</option>
+                </select>
+                <small class="form-text text-muted">Choose the type of package deal you're offering</small>
+              </div>
+            </div>
+
+            <!-- MOVE Package Contents here -->
+              <h4 style="margin-bottom: 8px;">Package Contents</h4>
+              <div class="package-item" *ngFor="let item of package.package_items; let j = index">
+                <h4>Item #{{j + 1}}</h4>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Item Category*</label>
+                    <select [(ngModel)]="item.item_category" name="item_category{{i}}_{{j}}" required title="Select the category for this item">
+                      <option value="" disabled selected>Select Category</option>
+                      <option *ngFor="let cat of pcPartCategories" [value]="cat">{{ cat }}</option>
+                    </select>
+                    <small class="form-text text-muted">Choose the appropriate category for this item</small>
+                  </div>
+                  <div class="form-group">
+                    <label>Item Model*</label>
+                    <!-- Dropdown for models -->
+                    <select *ngIf="hasCategoryModels(item.item_category)"
+                            [(ngModel)]="item.item_model"
+                            name="item_model{{i}}_{{j}}"
+                            class="form-control"
+                            required
+                            title="Select the model for this item">
+                      <option value="" disabled selected>Select Model</option>
+                      <option *ngFor="let model of getCategoryModels(item.item_category)" [value]="model">
+                        {{ model }}
+                      </option>
+                      <option value="Others">Others (Custom Model)</option>
+                    </select>
+                    <small class="form-text text-muted">Choose from predefined models or select 'Others' for custom</small>
+                    <!-- Custom input for model -->
+                    <input *ngIf="item.item_model === 'Others'"
+                          type="text"
+                          [(ngModel)]="item.customModel"
+                          name="customModelInput{{i}}_{{j}}"
+                          placeholder="Enter custom model (e.g., Custom RTX 4090, Special Edition)"
+                          class="form-control mt-2"
+                          required
+                          (input)="item.item_model = item.customModel ?? ''"
+                          title="Enter a custom model name" />
+                    <small class="form-text text-muted">Specify the exact model name if not in the dropdown</small>
+                    <!-- Fallback to text input if no dropdown -->
+                    <input *ngIf="!hasCategoryModels(item.item_category)"
+                          type="text"
+                          [(ngModel)]="item.item_model"
+                          name="item_model{{i}}_{{j}}"
+                          placeholder="Enter Model (e.g., RTX 4090, iPhone 15 Pro)"
+                          required
+                          title="Enter the item model name" />
+                    <small class="form-text text-muted">Enter the specific model name of the item</small>
+                  </div>
+                  <div class="form-group">
+                    <label>Item Brand*</label>
+                    <!-- Dropdown for brands -->
+                    <select *ngIf="hasCategoryBrands(item.item_category)"
+                            [(ngModel)]="item.item_brand"
+                            name="item_brand{{i}}_{{j}}"
+                            class="form-control"
+                            required
+                            title="Select the brand for this item">
+                      <option value="" disabled selected>Select Brand</option>
+                      <option *ngFor="let brand of getCategoryBrands(item.item_category)" [value]="brand">
+                        {{ brand }}
+                      </option>
+                      <option value="Others">Others (Custom Brand)</option>
+                    </select>
+                    <small class="form-text text-muted">Choose from popular brands or select 'Others' for custom</small>
+                    <!-- Custom input for brand -->
+                    <input *ngIf="item.item_brand === 'Others'"
+                          type="text"
+                          [(ngModel)]="item.customBrand"
+                          name="customBrandInput{{i}}_{{j}}"
+                          placeholder="Enter custom brand (e.g., Local Brand, Custom Manufacturer)"
+                          class="form-control mt-2"
+                          required
+                          (input)="item.item_brand = item.customBrand || ''"
+                          title="Enter a custom brand name" />
+                    <small class="form-text text-muted">Specify the brand name if not in the dropdown</small>
+                    <!-- Fallback to text input if no dropdown -->
+                    <input *ngIf="!hasCategoryBrands(item.item_category)"
+                          type="text"
+                          [(ngModel)]="item.item_brand"
+                          name="item_brand{{i}}_{{j}}"
+                          placeholder="Enter Brand (e.g., NVIDIA, Samsung, Intel)"
+                          required
+                          title="Enter the item brand name" />
+                    <small class="form-text text-muted">Enter the manufacturer or brand name</small>
+                  </div>
+                  <div class="form-group">
+                    <label>Item Quantity</label>
+                    <input type="number" [(ngModel)]="item.item_quantity" name="item_quantity{{i}}_{{j}}" placeholder="1" min="1" title="Enter the quantity of this item in the package" />
+                    <small class="form-text text-muted">Number of units of this item included in the package</small>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Item Condition</label>
+                    <select [(ngModel)]="item.item_condition" name="item_condition{{i}}_{{j}}" title="Select the condition of this item">
+                      <option value="New">New - Unused, original packaging</option>
+                      <option value="Used">Used - Previously owned or used</option>
+                    </select>
+                    <small class="form-text text-muted">Indicate whether this item is new or used</small>
+                  </div>
+                </div>
+
+
+                <button type="button" (click)="removePackageItem(i, j)" *ngIf="package.package_items.length > 1" class="btn-remove-small" title="Remove this item from the package">Remove Item</button>
+
+                 <button type="button" (click)="addPackageItem(i)" class="btn-add-small" title="Add another item to this package">Add Another Item</button>
+              </div>
+
+            <!-- END Package Contents -->
+
+            <div class="form-group full-width">
+              <label>Package Description</label>
+              <div class="description-container">
+                <textarea [(ngModel)]="package.package_description" name="package_description{{i}}" rows="3" placeholder="Describe the package contents, benefits, and value proposition" title="Provide a comprehensive description of the package"></textarea>
+                <button type="button"
+                        class="generate-btn"
+                        (click)="generatePackageDescription(i)"
+                        [disabled]="package.package_items.length === 0"
+                        title="AI will generate a description based on package contents">
+                  <mat-icon>auto_awesome</mat-icon>
+                  Generate Description
+                </button>
+              </div>
+              <small class="form-text text-muted">Describe what's included in the package and its benefits. Use the Generate button for AI assistance.</small>
+            </div>
+          </div>
+
+          <!-- Package Pricing -->
+          <div class="section-group">
+            <h3>Package Pricing & Supplier</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Supplier*</label>
+                <select [(ngModel)]="package.package_supplier" name="package_supplier{{i}}" required [disabled]="isSupplierLocked" title="Select the supplier who provided this package">
+                  <option value="" disabled selected>Select Supplier</option>
+                  <option *ngFor="let supplier of suppliers" [value]="supplier.supplier_name">
+                    {{ supplier.supplier_name }}
+                  </option>
+                </select>
+                <small class="form-text text-muted">Choose the supplier who provided this package</small>
+              </div>
+              <div class="form-group">
+                <label>Package Cost*</label>
+                <input type="number" [(ngModel)]="package.package_supplier_cost" name="package_supplier_cost{{i}}" placeholder="Total package cost (e.g., 2500.00)" required title="Enter the total cost from the supplier" />
+                <small class="form-text text-muted">The total amount paid to the supplier for this package</small>
+              </div>
+              <div class="form-group">
+                <label>Package SRP*</label>
+                <input type="number" [(ngModel)]="package.package_srp" name="package_srp{{i}}" placeholder="Package selling price (e.g., 3500.00)" required title="Enter the suggested retail price for the package" />
+                <small class="form-text text-muted">Suggested Retail Price - the price you will sell this package for</small>
+              </div>
+              <div class="form-group">
+                <label>Package Quantity*</label>
+                <input type="number" [(ngModel)]="package.package_quantity" name="package_quantity{{i}}" placeholder="Number of packages (e.g., 5)" required title="Enter the number of packages available" />
+                <small class="form-text text-muted">Number of packages available for sale</small>
+              </div>
+            </div>
+          </div>
+
+          <!-- Package Location & Condition -->
+          <div class="section-group">
+            <h3>Package Location & Condition</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Location*</label>
+                <input type="text" [(ngModel)]="package.package_location" name="package_location{{i}}" placeholder="Storage location (e.g., Warehouse A, Shelf C2)" required title="Enter where the package is stored" />
+                <small class="form-text text-muted">Specify the physical location where this package is stored</small>
+              </div>
+              <div class="form-group">
+                <label>Condition*</label>
+                <select [(ngModel)]="package.package_condition" name="package_condition{{i}}" required title="Select the current condition of the package">
+                  <option value="" disabled selected>Select Condition</option>
+                  <option value="New">New - Unused, original packaging</option>
+                  <option value="Used">Used - Previously owned or used</option>
+                </select>
+                <small class="form-text text-muted">Indicate whether the package is new or used</small>
+              </div>
+              <div class="form-group">
+                <label>Box Quantity</label>
+                <input type="number" [(ngModel)]="package.package_box_quantity" name="package_box_quantity{{i}}" placeholder="Box quantity (e.g., 3)" min="0" title="Enter the number of boxes if applicable" />
+                <small class="form-text text-muted">Number of boxes containing the package (optional)</small>
+              </div>
+            </div>
+          </div>
+
+
+          <!-- Package Images -->
+          <div class="section-group">
+          <h3>Package Images</h3>
+          <div class="package-images-row">
+            <div class="form-group flex-1">
+              <label>Upload Brochure</label>
+              <div class="file-upload-area brochure-upload"
+                  (dragover)="onDragOver($event, getDropzoneId('packageBrochure', i))"
+                  (dragleave)="onDragLeave($event, getDropzoneId('packageBrochure', i))"
+                  (drop)="onPackageBrochureDrop($event, getDropzoneId('packageBrochure', i), i)"
+                  (click)="triggerPackageBrochureInput(i)"
+                  [class.drag-over]="dragOverId === getDropzoneId('packageBrochure', i)"
+                  [class.uploading]="uploadingStates.packageBrochures[i]"
+                  [class.has-file]="packageDataArray[i].package_brochure_url">
+                <div class="upload-content">
+                  <mat-icon>description</mat-icon>
+                  <div>
+                    <div class="upload-title">Drag brochure here</div>
+                    <div class="upload-subtitle">Supports: PDF, DOC, DOCX, PPT, PPTX (Max 10MB)</div>
+                  </div>
+                </div>
+                <div class="file-indicator" *ngIf="packageDataArray[i]?.package_brochure_url">
+                  <mat-icon class="file-icon">description</mat-icon>
+                  <span>Uploaded</span>
+                </div>
+                <div class="file-info" *ngIf="packageDataArray[i]?.package_brochure_url">
+                  <div class="file-details">
+                    <span class="file-name">{{ packageDataArray[i].package_brochure_url.split('/').pop() }}</span>
+                  </div>
+                  <button type="button"
+                          class="remove-btn-icon"
+                          (click)="removePackageBrochure(i); $event.stopPropagation()"
+                          title="Remove brochure">
+                    <i class="pi pi-trash"></i>
+                  </button>
+                </div>
+              </div>
+              <input type="file"
+                    #packageBrochureInput
+                    [id]="'hiddenPackageBrochureInput' + i"
+                    (change)="handlePackageBrochureUpload($event, i)"
+                    accept=".pdf,.doc,.docx,.ppt,.pptx"
+                    style="opacity:0;position:absolute;left:-9999px;" />
+            </div>
+
+            <div class="form-group flex-1">
+              <label>Upload Package Images</label>
+              <div class="file-upload-area"
+                  (dragover)="onDragOver($event, getDropzoneId('packageImage', i))"
+                  (dragleave)="onDragLeave($event, getDropzoneId('packageImage', i))"
+                  (drop)="onPackageFileDrop($event, getDropzoneId('packageImage', i), i)"
+                  (click)="triggerPackageFileInput(i)"
+                  [class.drag-over]="dragOverId === getDropzoneId('packageImage', i)"
+                  [class.uploading]="uploadingStates.packageImages[i]">
+                <div class="upload-content">
+                  <mat-icon>cloud_upload</mat-icon>
+                  <div>
+                    <div class="upload-title">Drag package images here</div>
+                    <div class="upload-subtitle">Supports: JPG, PNG, GIF (Max 5MB each)</div>
+                  </div>
+                </div>
+              </div>
+              <input type="file"
+                    #packageFileInput
+                    [id]="'hiddenPackageFileInput' + i"
+                    (change)="handlePackageImageUpload($event, i)"
+                    multiple
+                    accept="image/*"
+                    style="opacity:0;position:absolute;left:-9999px;" />
+              <div class="image-preview-container">
+                <div *ngFor="let img of package.package_images; let imgIdx = index" class="image-preview-item">
+                  <img [src]="img" class="img-thumbnail has-image" />
+                  <button type="button" class="remove-btn-icon" (click)="removePackageImage(i, imgIdx)" title="Remove image">
+                    <i class="pi pi-trash"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+          <button type="button" (click)="removePackage(i)" *ngIf="packageDataArray.length > 1" class="btn-remove" title="Remove this package from the list">Remove Package</button>
+        </form>
+      </div>
+
+      <div class="action-buttons">
+        <button type="button" (click)="addPackage()" class="btn btn-primary" [disabled]="isSubmitting" title="Add another package to the list">
+          Add Another Package
+        </button>
+        <button type="submit" class="btn btn-success" (click)="onSubmitPackage()" [disabled]="isSubmitting" title="Save all packages to the database">
+          <span *ngIf="!isSubmitting">Save Packages</span>
+          <span *ngIf="isSubmitting">Processing...</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add this near the end of your template -->
+  <div *ngIf="isLoading" class="loader-overlay">
+    <div class="loader-content">
+      <mat-spinner class="loader-spinner" diameter="50"></mat-spinner>
+      <div class="loader-message">{{ loadingMessage }}</div>
+    </div>
+  </div>
+</mat-dialog-content>

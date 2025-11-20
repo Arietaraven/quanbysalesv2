@@ -1,0 +1,122 @@
+<app-sidebar (collapsedChange)="onSidebarCollapsed($event)"></app-sidebar>
+<app-breadcrumb [sidebarCollapsed]="isCollapsed"></app-breadcrumb>
+<div class="saved-equipment-container" [class.sidebar-collapsed]="isCollapsed">
+  <!-- Section Header -->
+  <div class="section-header">
+    <div>
+      <h2><i class="pi pi-box" style="font-size:1.5rem;color:#66BBDE;vertical-align:middle;"></i> Saved Equipment</h2>
+      <div class="subtitle">View and manage your saved equipment entries</div>
+    </div>
+    <!-- Future: Export button or actions can go here -->
+  </div>
+
+  <!-- If no saved equipment -->
+  <div *ngIf="savedEquipment.length === 0" class="empty-message">
+    <p>No saved equipment found.</p>
+  </div>
+
+  <!-- Equipment Grid Layout -->
+  <div class="equipment-grid">
+    <div class="equipment-card shadcn-card" *ngFor="let entry of savedEquipment" (click)="openDetailsModal(entry)">
+      <div class="shadcn-card-header">
+        <div class="shadcn-card-title-group">
+          <h3 class="shadcn-card-title">{{ entry.title }}</h3>
+          <span class="shadcn-card-date">Saved on {{ entry.timestamp | date: 'short' }}</span>
+        </div>
+        <button class="shadcn-delete-btn" (click)="openDeleteModal(entry, $event)">
+          <i class="pi pi-trash"></i>
+        </button>
+      </div>
+      <div class="shadcn-card-body">
+        <div class="shadcn-card-items">
+          <div class="shadcn-card-item" *ngFor="let item of entry.groupedItems.slice(0, 2)">
+            <img [src]="item.image || '/assets/no-image.png'" alt="{{ item.name }}" class="shadcn-card-img"/>
+            <div class="shadcn-card-item-details">
+              <div class="shadcn-card-item-name">{{ item.name }}</div>
+              <div class="shadcn-card-item-meta">
+                <span>Qty: <b>{{ item.quantity }}</b></span>
+                <span>Price: <b class="shadcn-card-price">{{ item.price || item.actual_cost | currency: 'PHP' }}</b></span>
+              </div>
+              <div class="shadcn-card-item-supplier">Supplier: {{ item.supplier }}</div>
+              <div class="shadcn-card-item-brand">Brand: {{ item.brand }}</div>
+            </div>
+          </div>
+        </div>
+        <div *ngIf="entry.groupedItems.length > 2" class="shadcn-card-more">+{{ entry.groupedItems.length - 2 }} more...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Details Modal -->
+<div class="details-modal-overlay" *ngIf="showDetailsModal" (click)="closeDetailsModal()">
+  <div class="details-modal" (click)="$event.stopPropagation()">
+    <button class="modal-close-button" (click)="closeDetailsModal()" aria-label="Close modal">
+      <i class="pi pi-times"></i>
+    </button>
+    
+    <div class="modal-header">
+      <h2 class="modal-title">
+        <i class="pi pi-box" style="font-size: 1.25rem; margin-right: 8px; color: #2563eb;"></i>
+        Saved Equipment Details
+      </h2>
+      <p class="modal-text">Saved on {{ selectedEntry.timestamp | date: 'medium' }}</p>
+    </div>
+    
+    <div class="modal-body">
+      <div class="details-equipment-grid">
+        <div class="equipment-item" *ngFor="let item of selectedEntry.groupedItems">
+          <img [src]="item.image || '/assets/no-image.png'" 
+               [alt]="item.name" 
+               class="equipment-image"
+               loading="lazy"/>
+          <div class="equipment-details">
+            <h4>{{ item.name }}</h4>
+            <p>Quantity: <span class="text-blue">{{ item.quantity }}</span></p>
+            <p>Price: <span class="text-red">{{ item.price || item.actual_cost | currency: 'PHP' }}</span></p>
+            <p>Supplier: {{ item.supplier }}</p>
+            <p>Brand: {{ item.brand }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="modal-total">
+      <strong>Total Price: <span class="text-red">{{ getTotalPrice() | currency: 'PHP' }}</span></strong>
+    </div>
+    
+    <div class="modal-buttons">
+      <button class="export-button" (click)="exportToPDF(selectedEntry)">
+        <i class="pi pi-download" style="font-size: 18px;"></i>
+        Export to PDF
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="delete-modal-overlay" *ngIf="showDeleteModal" (click)="closeDeleteModal()">
+  <div class="delete-modal" (click)="$event.stopPropagation()">
+    <button class="modal-close-button" (click)="closeDeleteModal()" aria-label="Close modal">
+      <i class="pi pi-times"></i>
+    </button>
+    
+    <div class="modal-header">
+      <h2 class="modal-title">
+        <i class="pi pi-exclamation-triangle" style="font-size: 1.25rem; margin-right: 8px;"></i>
+        Confirm Delete
+      </h2>
+      <p class="modal-text">Are you sure you want to delete this saved equipment? This action cannot be undone.</p>
+    </div>
+    
+    <div class="modal-buttons">
+      <button class="cancel-button" (click)="closeDeleteModal()">
+        Cancel
+      </button>
+      <button class="confirm-button" (click)="confirmDelete()">
+        <i class="pi pi-trash" style="font-size: 16px; margin-right: 4px;"></i>
+        Delete
+      </button>
+    </div>
+  </div>
+</div>

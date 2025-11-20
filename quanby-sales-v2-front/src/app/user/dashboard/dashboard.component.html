@@ -1,0 +1,502 @@
+<div class="loading-overlay" *ngIf="isLoading">
+  <div class="loading-content">
+    <div class="logo-loader">
+      <div class="logo-glow"></div>
+      <img src="/images/quanby.png" alt="Quanby Logo">
+    </div>
+    <h3>Loading Dashboard...</h3>
+    <div class="loading-dots">
+      <div class="loading-dot"></div>
+      <div class="loading-dot"></div>
+      <div class="loading-dot"></div>
+    </div>
+    <div class="loading-progress">
+      <div class="loading-progress-bar"></div>
+    </div>
+  </div>
+</div>
+
+
+
+<app-sidebar (collapsedChange)="onSidebarCollapsed($event)" (themeChange)="onSidebarThemeChange($event)"></app-sidebar>
+<app-breadcrumb [sidebarCollapsed]="isCollapsed"></app-breadcrumb>
+<div class="dashboard-container" [class.sidebar-collapsed]="isCollapsed">
+  <!-- Modern Dashboard Header -->
+  <div class="dashboard-header modern-card">
+    <div class="header-content">
+      <h1 class="dashboard-title">Dashboard Overview</h1>
+      <div>
+      </div>
+      <p class="dashboard-subtitle">Quick stats and insights for your Quanby Sales system</p>
+    </div>
+  </div>
+
+  <!-- Summary Cards Section (Reimagined) -->
+  <div class="dashboard-summary-grid">
+    <div class="stat-card dashboard-summary">
+      <div class="stat-icon dashboard-summary suppliers"><i class="fas fa-truck"></i></div>
+      <div class="stat-info dashboard-summary">
+        <div class="stat-value dashboard-summary">{{ totalSuppliers }}</div>
+        <div class="stat-label dashboard-summary">Total Suppliers</div>
+        <a [routerLink]="['/supplier-list']" class="stat-link dashboard-summary">View All <i class="fas fa-chevron-right"></i></a>
+      </div>
+    </div>
+    <div class="stat-card dashboard-summary">
+      <div class="stat-icon dashboard-summary equipment"><i class="fas fa-boxes"></i></div>
+      <div class="stat-info dashboard-summary">
+        <div class="stat-value dashboard-summary">{{ totalEquipment }}</div>
+        <div class="stat-label dashboard-summary">Total Products</div>
+        <a [routerLink]="['/equipment-list']" class="stat-link dashboard-summary">View All <i class="fas fa-chevron-right"></i></a>
+      </div>
+    </div>
+    <div class="stat-card dashboard-summary">
+      <div class="stat-icon dashboard-summary borrowed"><i class="fas fa-box-open"></i></div>
+      <div class="stat-info dashboard-summary">
+        <div class="stat-value dashboard-summary">{{ borrowedEquipment }}</div>
+        <div class="stat-label dashboard-summary">Borrowed</div>
+        <a [routerLink]="['/borrow-table-user']" class="stat-link dashboard-summary">View All <i class="fas fa-chevron-right"></i></a>
+      </div>
+    </div>
+    <div class="stat-card dashboard-summary">
+      <div class="stat-icon dashboard-summary projects"><i class="fas fa-tools"></i></div>
+      <div class="stat-info dashboard-summary">
+        <div class="stat-value dashboard-summary">{{ usedInProjects }}</div>
+        <div class="stat-label dashboard-summary">Used in Projects</div>
+        <a [routerLink]="['/project-materials']" class="stat-link dashboard-summary">View All <i class="fas fa-chevron-right"></i></a>
+      </div>
+    </div>
+  </div>
+  <!-- Top Ranked Supplier Card (Featured) -->
+  <div class="top-supplier-featured-card">
+    <div class="featured-header">
+      <div class="featured-icon"><i class="fas fa-trophy"></i></div>
+      <div class="featured-title">Top Ranked Supplier</div>
+    </div>
+    <div class="featured-content">
+      <div class="featured-supplier-name">{{ topSupplierName }}</div>
+      <div class="featured-stats">
+        <span class="featured-score">Score: <b>{{ topSupplierScore || 95 }}</b></span>
+        <span class="featured-rank">Rank: <b>#{{ topSupplierRank || 1 }}</b></span>
+      </div>
+      <div class="featured-desc">{{ topSupplierDescription || 'Consistently delivers high quality and value.' }}</div>
+    </div>
+  </div>
+
+  <!-- Chart Section -->
+  <div class="chart-section modern-card">
+    <!-- Modern Header -->
+    <div class="chart-header">
+      <div class="chart-header-content">
+        <div class="chart-title-section">
+          <div class="chart-title-icon">
+            <i class="fas fa-chart-line"></i>
+          </div>
+          <div class="chart-title-group">
+            <h2 class="chart-title">Cost History Analysis</h2>
+            <p class="chart-subtitle">Track price trends and supplier comparisons</p>
+          </div>
+        </div>
+        
+        <!-- Modern Controls -->
+        <div class="chart-controls">
+          <div class="control-group">
+            <label class="control-label"></label>
+            <div class="select-wrapper modern">
+              <i class="fas fa-filter"></i>
+              <select (change)="onEquipmentChange($event)" class="form-select modern">
+                <option value="">All Equipment (Aggregate)</option>
+                <option *ngFor="let equipment of equipmentList" [value]="equipment.model">
+                  {{ equipment.model }}
+                  <span *ngIf="equipment.model !== equipment.name">({{ equipment.name }})</span>
+                </option>
+              </select>
+            </div>
+          </div>
+          
+          <div class="export-dropdown-wrapper">
+            <button class="export-btn modern" (click)="toggleExportDropdown($event)">
+              <i class="fas fa-download"></i>
+              <span>Export</span>
+              <i class="fas fa-chevron-down"></i>
+            </button>
+            <div class="export-dropdown modern" *ngIf="exportDropdownOpen">
+              <button class="dropdown-option" (click)="exportAsPDF(); closeExportDropdown()">
+                <i class="fas fa-file-pdf"></i>
+                <span>Export as PDF</span>
+              </button>
+              <button class="dropdown-option" (click)="exportChartAsPng(); closeExportDropdown()">
+                <i class="fas fa-image"></i>
+                <span>Export Chart as PNG</span>
+              </button>
+              <button class="dropdown-option" (click)="exportAsText(); closeExportDropdown()">
+                <i class="fas fa-file-alt"></i>
+                <span>Export as Text</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chart Content -->
+    <div class="chart-content">
+      <!-- Modern Legend -->
+      <div class="chart-legend modern" *ngIf="!isShowingAggregateData">
+        <div class="legend-header">
+          <h3 class="legend-title">Suppliers</h3>
+          <div class="legend-actions">
+            <button class="legend-btn" (click)="selectAllSuppliers()">Select All</button>
+            <button class="legend-btn" (click)="clearSupplierSelection()">Clear</button>
+          </div>
+        </div>
+        
+        <div class="legend-grid">
+          <div *ngFor="let supplier of selectedEquipmentSuppliers; let i = index"
+               class="legend-item modern"
+               [class.active]="selectedSuppliers.includes(supplier.id)"
+               [class.aggregate]="supplier.id === 'aggregate'"
+               (click)="toggleSupplierSelection(supplier.id)">
+            <!-- <div class="legend-color-wrapper">
+              <span class="legend-color" [style.background]="supplierColors[i]"></span>
+            </div> -->
+            <div class="legend-content">
+              <span class="legend-label" [ngClass]="{'legacy-supplier': isLegacySupplierByName(supplier.name)}">
+                {{ supplier.name }}
+                <span *ngIf="isLegacySupplierByName(supplier.name)" class="legacy-badge">
+                  archived
+                </span>
+              </span>
+              <!-- <span class="legend-value" *ngIf="getLatestSupplierPrice(supplier.id)">
+                ₱{{ getLatestSupplierPrice(supplier.id) | number }}
+              </span> -->
+            </div>
+            <div class="legend-toggle">
+              <i class="fas fa-check" *ngIf="selectedSuppliers.includes(supplier.id)"></i>
+            </div>
+          </div>
+          
+          <!-- SRP Legend Item -->
+          <div class="legend-item modern srp-legend">
+            <!-- <div class="legend-color-wrapper">
+              <span class="legend-color srp-color"></span>
+            </div> -->
+            <div class="legend-content">
+              <span class="legend-label srp-label">Your Retail Price (SRP)</span>
+              <!-- <span class="legend-value" *ngIf="getLatestSrpPrice()">
+                ₱{{ getLatestSrpPrice() | number }}
+              </span> -->
+            </div>
+            <div class="legend-toggle">
+              <i class="fas fa-check"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chart Container -->
+      <div class="chart-container modern">
+        <div class="chart-wrapper modern">
+          <canvas id="costChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chart Footer -->
+    <div class="chart-footer modern">
+      <div class="chart-stats">
+        <div class="stat-card" *ngIf="priceChangePercentage !== null">
+          <div class="stat-icon">
+            <i class="fas" [class.fa-arrow-up]="priceChangePercentage >= 0" [class.fa-arrow-down]="priceChangePercentage < 0"></i>
+          </div>
+          <div class="stat-content">
+            <span class="stat-label">Price Change</span>
+            <span class="stat-value" [class.positive]="priceChangePercentage >= 0"
+                                 [class.negative]="priceChangePercentage < 0">
+              {{ priceChangePercentage >= 0 ? '+' : '' }}{{ priceChangePercentage | number:'1.0-2' }}%
+            </span>
+          </div>
+        </div>
+        
+        <div class="stat-card" *ngIf="currentAveragePrice !== null">
+          <div class="stat-icon">
+            <i class="fas fa-chart-line"></i>
+          </div>
+          <div class="stat-content">
+            <span class="stat-label">Average Price</span>
+            <span class="stat-value">₱{{ currentAveragePrice | number }}</span>
+          </div>
+        </div>
+        
+        <div class="stat-card" *ngIf="lowestPrice !== null">
+          <div class="stat-icon">
+            <i class="fas fa-arrow-down"></i>
+          </div>
+          <div class="stat-content">
+            <span class="stat-label">Lowest Price</span>
+            <span class="stat-value">₱{{ lowestPrice | number }}</span>
+          </div>
+        </div>
+        
+        <div class="stat-card" *ngIf="highestPrice !== null">
+          <div class="stat-icon">
+            <i class="fas fa-arrow-up"></i>
+          </div>
+          <div class="stat-content">
+            <span class="stat-label">Highest Price</span>
+            <span class="stat-value">₱{{ highestPrice | number }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Supplier Ranking Section -->
+  <div id="supplier-ranking" class="ranking-section modern-card">
+    <!-- Modern Header -->
+    <div class="chart-header">
+      <div class="chart-header-content">
+        <div class="chart-title-section">
+          <div class="chart-title-icon">
+            <i class="fas fa-trophy"></i>
+          </div>
+          <div class="chart-title-group">
+            <h2 class="chart-title">Supplier Performance Ranking</h2>
+            <p class="chart-subtitle">Track supplier performance and reliability metrics</p>
+          </div>
+        </div>
+        
+        <!-- Modern Controls -->
+        <div class="chart-controls">
+          <div class="control-group">
+            <label class="control-label"></label>
+            <div class="select-wrapper modern">
+              <i class="fas fa-filter"></i>
+              <select [(ngModel)]="rankingFilter" (change)="updateSupplierRanking()" class="form-select modern">
+                <option value="overall">Overall Ranking</option>
+                <option value="price">Price Competitiveness</option>
+                <option value="inventory">Inventory Availability</option>
+                <option value="reliability">Reliability</option>
+              </select>
+            </div>
+          </div>
+          
+          <div class="export-dropdown-wrapper">
+            <button class="export-btn modern" (click)="exportRankingPDF()" 
+                    [disabled]="!rankedSuppliers || rankedSuppliers.length === 0 || isExporting">
+              <i class="fas" [class.fa-download]="!isExporting" [class.fa-spinner]="isExporting" [class.fa-spin]="isExporting"></i>
+              <span>{{ isExporting ? 'Exporting...' : 'Export' }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ranking Content -->
+    <div class="chart-content">
+      <div class="ranking-table modern">
+        <table>
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Supplier</th>
+              <th>Avg. Price Score</th>
+              <th>Inventory Score</th>
+              <th>Reliability</th>
+              <th>Overall</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let supplier of paginatedSuppliers; let i = index">
+              <td>
+                <span class="rank-badge modern" [ngClass]="{
+                  'rank-1': i === 0,
+                  'rank-2': i === 1,
+                  'rank-3': i === 2
+                }">{{ i + 1 }}</span>
+              </td>
+              <td class="supplier-cell">
+                <div class="supplier-info modern">
+                  <div class="supplier-avatar modern">{{ supplier.supplier_name | slice:0:1 }}</div>
+                  <div class="supplier-details">
+                    <strong class="supplier-name">{{ supplier.supplier_name }}</strong>
+                    <small class="supplier-contact">{{ supplier.contact_person }}</small>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="score-bar modern">
+                  <div class="bar-fill" [style.width.%]="supplier.price_score * 10"></div>
+                  <span class="score-text">{{ supplier.price_score | number:'1.0-1' }}/10</span>
+                </div>
+              </td>
+              <td>
+                <div class="score-bar modern">
+                  <div class="bar-fill" [style.width.%]="supplier.inventory_score * 10"></div>
+                  <span class="score-text">{{ supplier.inventory_score | number:'1.0-1' }}/10</span>
+                </div>
+              </td>
+              <td>
+                <div class="score-bar modern">
+                  <div class="bar-fill" [style.width.%]="supplier.reliability_score * 10"></div>
+                  <span class="score-text">{{ supplier.reliability_score | number:'1.0-1' }}/10</span>
+                </div>
+              </td>
+              <td>
+                <div class="overall-score modern">
+                  {{ supplier.overall_score | number:'1.0-1' }}
+                </div>
+              </td>
+              <td>
+                <button class="btn-icon modern" (click)="viewSupplierDetails(supplier.id)">
+                  <i class="fas fa-eye"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Ranking Footer -->
+    <div class="chart-footer modern">
+      <div class="ranking-legend modern">
+        <div class="legend-item modern">
+          <span class="legend-color rank-1"></span>
+          <span class="legend-label">Top Performer</span>
+        </div>
+        <div class="legend-item modern">
+          <span class="legend-color rank-2"></span>
+          <span class="legend-label">High Performer</span>
+        </div>
+        <div class="legend-item modern">
+          <span class="legend-color rank-3"></span>
+          <span class="legend-label">Good Performer</span>
+        </div>
+        <span class="data-updated">Data updated: {{ lastUpdated | date:'medium' }}</span>
+      </div>
+      <div class="pagination modern">
+        <button (click)="goToSupplierPage(0)" [disabled]="supplierCurrentPage === 0">
+          <i class="fas fa-angle-double-left"></i>
+        </button>
+        <button (click)="supplierPrevPage()" [disabled]="supplierCurrentPage === 0">
+          <i class="fas fa-angle-left"></i>
+        </button>
+        <button (click)="supplierNextPage()" [disabled]="supplierCurrentPage >= supplierTotalPages - 1">
+          <i class="fas fa-angle-right"></i>
+        </button>
+        <button (click)="goToSupplierPage(supplierTotalPages - 1)" [disabled]="supplierCurrentPage >= supplierTotalPages - 1">
+          <i class="fas fa-angle-double-right"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Activities Section -->
+  <div class="activities-section modern-card">
+    <!-- Modern Header -->
+    <div class="chart-header">
+      <div class="chart-header-content">
+        <div class="chart-title-section">
+          <div class="chart-title-icon">
+            <i class="fas fa-clock"></i>
+          </div>
+          <div class="chart-title-group">
+            <h2 class="chart-title">Recent Activities</h2>
+            <p class="chart-subtitle">Track system activities and user interactions</p>
+          </div>
+        </div>
+        
+        <!-- Modern Controls -->
+        <div class="chart-controls">
+          <div class="control-group search-print-group force-row">
+            <div class="search-input modern">
+              <i class="fas fa-search"></i>
+              <input type="text" placeholder="Search activities..." [(ngModel)]="filter.message" (input)="applyActivityFilter()" class="search-input-field">
+            </div>
+            <button class="export-btn modern print-icon-only" (click)="printRecentActivities()">
+              <i class="fas fa-print"></i>
+              <span class="print-label">Print Report</span>
+            </button>
+          </div>
+          <div class="control-group">
+            <label class="control-label"></label>
+            <div class="date-range modern">
+              <div class="date-input-wrapper modern" (mouseenter)="onDateInputMouseEnter($event)" (mouseleave)="onDateInputMouseLeave($event)">
+                <input type="date" [(ngModel)]="filter.startDate" (change)="applyActivityFilter()"
+                       (click)="onDateInputClick($event)" (focus)="onDateInputFocus($event)" (blur)="onDateInputBlur($event)"
+                       class="date-input modern" autocomplete="off">
+                <i class="fas fa-calendar-alt date-icon"></i>
+              </div>
+              <span class="date-separator">to</span>
+              <div class="date-input-wrapper modern" (mouseenter)="onDateInputMouseEnter($event)" (mouseleave)="onDateInputMouseLeave($event)">
+                <input type="date" [(ngModel)]="filter.endDate" (change)="applyActivityFilter()"
+                       (click)="onDateInputClick($event)" (focus)="onDateInputFocus($event)" (blur)="onDateInputBlur($event)"
+                       class="date-input modern" autocomplete="off">
+                <i class="fas fa-calendar-alt date-icon"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Activities Content -->
+    <div class="chart-content">
+      <div class="activities-list modern">
+        <div *ngIf="recentActivities.length === 0" class="empty-state modern">
+          <i class="fas fa-inbox empty-icon"></i>
+          <h3>No recent activities found</h3>
+          <p>Activities will appear here as they occur</p>
+        </div>
+
+        <div class="activity-item modern" *ngFor="let activity of paginatedActivities">
+          <div class="activity-icon modern" [ngClass]="getActivityTypeClass(activity.type)">
+            <i [class]="getActivityIcon(activity.type)"></i>
+          </div>
+          <div class="activity-details modern">
+            <p class="activity-message modern">{{ activity.message }}</p>
+            <div class="activity-meta modern">
+              <span class="activity-time modern">
+                <i class="fas fa-clock"></i>
+                {{ activity.timestamp | date:'MMM d, yyyy - h:mm a' }}
+              </span>
+              <span class="activity-user modern" *ngIf="activity.user">
+                <i class="fas fa-user"></i>
+                {{ activity.user }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Activities Footer -->
+    <div class="chart-footer modern">
+      <div class="activities-info">
+        <span class="activities-count">Showing {{ paginatedActivities.length }} of {{ recentActivities.length }} activities</span>
+      </div>
+      <div class="pagination modern">
+        <button (click)="goToPage(0)" [disabled]="currentPage === 0">
+          <i class="fas fa-angle-double-left"></i>
+        </button>
+        <button (click)="prevPage()" [disabled]="currentPage === 0">
+          <i class="fas fa-angle-left"></i>
+        </button>
+
+        <button *ngFor="let page of totalPagesArray; let i = index"
+                [class.active]="currentPage === i"
+                (click)="goToPage(i)">
+          {{ i + 1 }}
+        </button>
+
+        <button (click)="nextPage()" [disabled]="currentPage >= totalPages - 1">
+          <i class="fas fa-angle-right"></i>
+        </button>
+        <button (click)="goToPage(totalPages - 1)" [disabled]="currentPage >= totalPages - 1">
+          <i class="fas fa-angle-double-right"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

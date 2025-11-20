@@ -1,0 +1,701 @@
+<app-sidebar (collapsedChange)="onSidebarCollapsed($event)" (themeChange)="onSidebarThemeChange($event)"></app-sidebar>
+
+<div class="admin-container">
+  <!-- Dashboard Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <div class="header-text">
+        <h1 class="page-title">Admin Dashboard</h1>
+        <p class="page-subtitle">Manage users and suppliers with ease</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab Navigation -->
+  <mat-tab-group [selectedIndex]="activeTab === 'users' ? 0 : 1" (selectedIndexChange)="onTabChange($event)">
+    <!-- Users Tab -->
+    <mat-tab label="Users">
+      <div class="table-section">
+        <div class="table-header">
+          <div class="header-content">
+            <h2 class="table-title">Users</h2>
+            <div class="table-stats">
+              <span class="stat-item">
+                <i class="pi pi-users"></i>
+                <span>{{ userDataSource.data.length }} Total Users</span>
+              </span>
+            </div>
+            <div class="search-section">
+              <i class="pi pi-search search-icon"></i>
+              <input type="text" class="search-input" [(ngModel)]="searchQuery" placeholder="Search users..." (keyup)="applyFilter($event)" />
+            </div>
+            <div class="action-buttons">
+              <button class="btn btn-primary" (click)="openAddUserDialog()">
+                <i class="pi pi-user-plus"></i>
+                Add User
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="modern-table-container">
+          <table class="modern-table">
+            <thead>
+              <tr>
+                <th class="table-header-cell"><div class="header-content"><span></span></div></th>
+                <th class="table-header-cell"><div class="header-content"><span>UID</span></div></th>
+                <th class="table-header-cell"><div class="header-content"><span>Name</span></div></th>
+                <th class="table-header-cell"><div class="header-content"><span>Email</span></div></th>
+                <th class="table-header-cell"><div class="header-content"><span>Actions</span></div></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let user of pagedUsers" class="table-row">
+                <td class="table-cell">
+                  <div class="user-avatar"><i class="pi pi-user"></i></div>
+                </td>
+                <td class="table-cell">{{ user.uid }}</td>
+                <td class="table-cell">{{ user.name }}</td>
+                <td class="table-cell">{{ user.email }}</td>
+                <td class="table-cell actions-cell">
+                  <div class="action-menu-wrapper" [class.open]="openMenuUserId === user.uid">
+                    <button class="action-menu-btn" (click)="toggleActionMenu(user.uid, 'user'); $event.stopPropagation()" title="Actions">
+                      <i class="pi pi-ellipsis-h"></i>
+                    </button>
+                    <div class="action-menu-dropdown" *ngIf="openMenuUserId === user.uid" (click)="$event.stopPropagation()">
+                      <button class="dropdown-action-btn" (click)="editUser(user); closeActionMenu(); $event.stopPropagation()">
+                        <i class="pi pi-pencil"></i> Edit
+                      </button>
+                      <button class="dropdown-action-btn" (click)="deleteUser(user); closeActionMenu(); $event.stopPropagation()">
+                        <i class="pi pi-trash"></i> Delete
+                      </button>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div *ngIf="userDataSource.data.length === 0" class="empty-state">
+            <div class="empty-icon"><i class="pi pi-inbox"></i></div>
+            <h3>No Users Found</h3>
+            <p>There are currently no users to display.</p>
+          </div>
+        </div>
+        <div class="custom-paginator" *ngIf="userDataSource.data.length > 0">
+          <span class="paginator-label">
+            Items per page:
+            <select [(ngModel)]="userPageSize" (change)="onUserPageSizeChange($event)">
+              <option *ngFor="let size of [5, 10, 25, 100]" [value]="size">{{ size }}</option>
+            </select>
+          </span>
+          <span class="paginator-range">
+            {{ getUserPageStart() }} – {{ getUserPageEnd() }} of {{ userDataSource.data.length }}
+          </span>
+          <button class="paginator-btn" [class.active-page]="userPageIndex === 0" [disabled]="userPageIndex === 0" (click)="goToUserPage(0)">&#171;</button>
+          <button class="paginator-btn" [class.active-page]="userPageIndex === 0" [disabled]="userPageIndex === 0" (click)="goToUserPage(userPageIndex - 1)">&#8249;</button>
+          <ng-container *ngFor="let page of [].constructor(userLastPage + 1); let i = index">
+            <button class="paginator-btn page-btn" [class.active-page]="userPageIndex === i" (click)="goToUserPage(i)" [disabled]="userPageIndex === i">{{ i + 1 }}</button>
+          </ng-container>
+          <button class="paginator-btn" [class.active-page]="userPageIndex === userLastPage" [disabled]="(userPageIndex + 1) * userPageSize >= userDataSource.data.length" (click)="goToUserPage(userPageIndex + 1)">&#8250;</button>
+          <button class="paginator-btn" [class.active-page]="userPageIndex === userLastPage" [disabled]="(userPageIndex + 1) * userPageSize >= userDataSource.data.length" (click)="goToUserPage(userLastPage)">&#187;</button>
+        </div>
+      </div>
+    </mat-tab>
+    <!-- Suppliers Tab -->
+    <mat-tab label="Suppliers">
+      <div class="table-section">
+        <div class="table-header">
+          <div class="header-content">
+            <h2 class="table-title">Suppliers</h2>
+            <div class="table-stats">
+              <span class="stat-item">
+                <i class="pi pi-briefcase"></i>
+                <span>{{ supplierDataSource.data.length }} Total Suppliers</span>
+              </span>
+            </div>
+            <div class="search-section">
+              <i class="pi pi-search search-icon"></i>
+              <input type="text" class="search-input" [(ngModel)]="searchQuery" placeholder="Search suppliers..." (keyup)="applySupplierFilter($event)" />
+            </div>
+            <div class="action-buttons">
+              <button class="btn btn-primary" (click)="openAddSupplierDialog()">
+                <i class="pi pi-briefcase"></i>
+                Add Supplier
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="modern-table-container">
+          <table class="modern-table">
+            <thead>
+              <tr>
+                <th class="table-header-cell"><div class="header-content"><span></span></div></th>
+                <th class="table-header-cell"><div class="header-content"><span>ID</span></div></th>
+                <th class="table-header-cell"><div class="header-content"><span>Supplier Name</span></div></th>
+                <th class="table-header-cell"><div class="header-content"><span>Contact Person</span></div></th>
+                <th class="table-header-cell"><div class="header-content"><span>Phone</span></div></th>
+                <th class="table-header-cell"><div class="header-content"><span>Email</span></div></th>
+                <th class="table-header-cell"><div class="header-content"><span>Actions</span></div></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let supplier of pagedSuppliers" class="table-row">
+                <td class="table-cell">
+                  <div class="supplier-avatar"><i class="pi pi-briefcase"></i></div>
+                </td>
+                <td class="table-cell">{{ supplier.id }}</td>
+                <td class="table-cell">{{ supplier.supplier_name }}</td>
+                <td class="table-cell">{{ supplier.contact_person }}</td>
+                <td class="table-cell">{{ supplier.phone }}</td>
+                <td class="table-cell">{{ supplier.email }}</td>
+                <td class="table-cell actions-cell">
+                  <div class="action-menu-wrapper" [class.open]="openMenuSupplierId === (supplier.id + '')">
+                    <button class="action-menu-btn" (click)="toggleActionMenu(supplier.id + '', 'supplier'); $event.stopPropagation()" title="Actions">
+                      <i class="pi pi-ellipsis-h"></i>
+                    </button>
+                    <div class="action-menu-dropdown" *ngIf="openMenuSupplierId === (supplier.id + '')" (click)="$event.stopPropagation()">
+                      <button class="dropdown-action-btn" (click)="editSupplier(supplier); closeActionMenu(); $event.stopPropagation()">
+                        <i class="pi pi-pencil"></i> Edit
+                      </button>
+                      <button class="dropdown-action-btn" (click)="deleteSupplier(supplier); closeActionMenu(); $event.stopPropagation()">
+                        <i class="pi pi-trash"></i> Delete
+                      </button>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div *ngIf="supplierDataSource.data.length === 0" class="empty-state">
+            <div class="empty-icon"><i class="pi pi-inbox"></i></div>
+            <h3>No Suppliers Found</h3>
+            <p>There are currently no suppliers to display.</p>
+          </div>
+        </div>
+        <div class="custom-paginator" *ngIf="supplierDataSource.data.length > 0">
+          <span class="paginator-label">
+            Items per page:
+            <select [(ngModel)]="supplierPageSize" (change)="onSupplierPageSizeChange($event)">
+              <option *ngFor="let size of [5, 10, 25, 100]" [value]="size">{{ size }}</option>
+            </select>
+          </span>
+          <span class="paginator-range">
+            {{ getSupplierPageStart() }} – {{ getSupplierPageEnd() }} of {{ supplierDataSource.data.length }}
+          </span>
+          <button class="paginator-btn" [class.active-page]="supplierPageIndex === 0" [disabled]="supplierPageIndex === 0" (click)="goToSupplierPage(0)">&#171;</button>
+          <button class="paginator-btn" [class.active-page]="supplierPageIndex === 0" [disabled]="supplierPageIndex === 0" (click)="goToSupplierPage(supplierPageIndex - 1)">&#8249;</button>
+          <ng-container *ngFor="let page of [].constructor(supplierLastPage + 1); let i = index">
+            <button class="paginator-btn page-btn" [class.active-page]="supplierPageIndex === i" (click)="goToSupplierPage(i)" [disabled]="supplierPageIndex === i">{{ i + 1 }}</button>
+          </ng-container>
+          <button class="paginator-btn" [class.active-page]="supplierPageIndex === supplierLastPage" [disabled]="(supplierPageIndex + 1) * supplierPageSize >= supplierDataSource.data.length" (click)="goToSupplierPage(supplierPageIndex + 1)">&#8250;</button>
+          <button class="paginator-btn" [class.active-page]="supplierPageIndex === supplierLastPage" [disabled]="(supplierPageIndex + 1) * supplierPageSize >= supplierDataSource.data.length" (click)="goToSupplierPage(supplierLastPage)">&#187;</button>
+        </div>
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+
+  <!-- Add User Dialog -->
+  <ng-template #addUserDialog class="box">
+    <div class="equipment-dialog-container">
+      <div class="dialog-header">
+        <div class="dialog-title-group">
+          <div class="dialog-icon">
+            <i class="pi pi-user-plus"></i>
+          </div>
+          <div class="dialog-title-content">
+            <h2 class="dialog-title">{{ editMode ? 'Edit User' : 'Add New User' }}</h2>
+            <p class="dialog-subtitle">
+              {{ editMode ? 'Update user account details' : 'Create a new user account with access to the system' }}
+            </p>
+          </div>
+        </div>
+        <button type="button" class="close-button" (click)="closeDialog()">
+          <i class="pi pi-times"></i>
+        </button>
+      </div>
+
+      <form [formGroup]="userForm" (ngSubmit)="onAddUser()" class="equipment-form">
+        <!-- Basic Information Section -->
+        <div class="form-section">
+          <div class="section-header">
+            <i class="pi pi-info-circle"></i>
+            <h3>Basic Information</h3>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group half-width">
+              <label for="firstName">First Name*</label>
+              <input
+                id="firstName"
+                type="text"
+                formControlName="firstName"
+                placeholder="Enter first name"
+                class="form-input"
+              >
+              <div class="error-message" *ngIf="userForm.get('firstName')?.hasError('required') && userForm.get('firstName')?.touched">
+                First name is required
+              </div>
+              <div class="error-message" *ngIf="userForm.get('firstName')?.hasError('pattern') && userForm.get('firstName')?.touched">
+                First name must contain only letters
+              </div>
+            </div>
+
+            <div class="form-group half-width">
+              <label for="lastName">Last Name*</label>
+              <input
+                id="lastName"
+                type="text"
+                formControlName="lastName"
+                placeholder="Enter last name"
+                class="form-input"
+              >
+              <div class="error-message" *ngIf="userForm.get('lastName')?.hasError('required') && userForm.get('lastName')?.touched">
+                Last name is required
+              </div>
+              <div class="error-message" *ngIf="userForm.get('lastName')?.hasError('pattern') && userForm.get('lastName')?.touched">
+                Last name must contain only letters
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group full-width">
+              <label for="email">Email Address*</label>
+              <input
+                id="email"
+                type="email"
+                formControlName="email"
+                placeholder="user@example.com"
+                class="form-input"
+              >
+              <div class="error-message" *ngIf="userForm.get('email')?.hasError('required') && userForm.get('email')?.touched">
+                Email is required
+              </div>
+              <div class="error-message" *ngIf="userForm.get('email')?.hasError('email') && userForm.get('email')?.touched">
+                Please enter a valid email address
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Account Security Section -->
+        <div class="form-section">
+          <div class="section-header">
+            <i class="pi pi-shield"></i>
+            <h3>Account Security</h3>
+          </div>
+
+                    <div class="form-row">
+            <div class="form-group half-width">
+              <label for="password">Password*</label>
+              <input
+                id="password"
+                type="password"
+                formControlName="password"
+                placeholder="Minimum 8 characters"
+                class="form-input"
+              >
+              <div class="error-message" *ngIf="userForm.get('password')?.hasError('required') && userForm.get('password')?.touched">
+                Password is required
+              </div>
+              <div class="error-message" *ngIf="userForm.get('password')?.hasError('minlength') && userForm.get('password')?.touched">
+                Password must be at least 8 characters
+              </div>
+            </div>
+
+            <div class="form-group half-width">
+              <label for="confirmPassword">Confirm Password*</label>
+              <input
+                id="confirmPassword"
+                type="password"
+                formControlName="confirmPassword"
+                placeholder="Confirm your password"
+                class="form-input"
+              >
+              <div class="error-message" *ngIf="userForm.get('confirmPassword')?.hasError('required') && userForm.get('confirmPassword')?.touched">
+                Confirm password is required
+              </div>
+              <div class="error-message" *ngIf="userForm.get('confirmPassword')?.hasError('passwordMismatch') && userForm.get('confirmPassword')?.touched">
+                Passwords do not match
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Form Actions -->
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" (click)="closeDialog()">
+            <i class="pi pi-times"></i>
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-primary" (click)="onAddUser()">
+            <i class="pi" [ngClass]="editMode ? 'pi-save' : 'pi-user-plus'"></i>
+            {{ editMode ? 'Save Changes' : 'Add User' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </ng-template>
+
+  <!-- Add Supplier Dialog -->
+  <ng-template #addSupplierDialog class="box">
+    <div class="equipment-dialog-container">
+      <div class="dialog-header">
+        <div class="dialog-title-group">
+          <div class="dialog-icon">
+            <i class="pi pi-briefcase"></i>
+          </div>
+          <div class="dialog-title-content">
+            <h2 class="dialog-title">Add New Supplier</h2>
+            <p class="dialog-subtitle">
+              Create a new supplier account and assign access to specific users or departments
+            </p>
+          </div>
+        </div>
+        <button type="button" class="close-button" (click)="closeDialog()">
+          <i class="pi pi-times"></i>
+        </button>
+      </div>
+
+      <form [formGroup]="supplierForm" (ngSubmit)="onAddSupplier()" class="equipment-form">
+        <!-- Basic Information Section -->
+        <div class="form-section">
+          <div class="section-header">
+            <i class="pi pi-info-circle"></i>
+            <h3>Basic Information</h3>
+          </div>
+          <div class="form-row">
+            <div class="form-group full-width">
+              <label for="supplierName">Supplier Name*</label>
+              <input id="supplierName" type="text" formControlName="supplier_name" placeholder="Enter supplier company name" class="form-input">
+              <div class="error-message" *ngIf="supplierForm.get('supplier_name')?.hasError('required') && supplierForm.get('supplier_name')?.touched">
+                Supplier name is required
+              </div>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group half-width">
+              <label for="contactPerson">Contact Person*</label>
+              <input id="contactPerson" type="text" formControlName="contact_person" placeholder="Primary contact name" class="form-input">
+              <div class="error-message" *ngIf="supplierForm.get('contact_person')?.hasError('required') && supplierForm.get('contact_person')?.touched">
+                Contact person is required
+              </div>
+            </div>
+            <div class="form-group half-width">
+              <label for="phone">Phone Number*</label>
+              <input id="phone" type="text" formControlName="phone" placeholder="Contact phone number" class="form-input">
+              <div class="error-message" *ngIf="supplierForm.get('phone')?.hasError('required') && supplierForm.get('phone')?.touched">
+                Phone number is required
+              </div>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group full-width">
+              <label for="email">Email Address*</label>
+              <input id="email" type="email" formControlName="email" placeholder="business@supplier.com" class="form-input">
+              <div class="error-message" *ngIf="supplierForm.get('email')?.hasError('required') && supplierForm.get('email')?.touched">
+                Email is required
+              </div>
+              <div class="error-message" *ngIf="supplierForm.get('email')?.hasError('email') && supplierForm.get('email')?.touched">
+                Please enter a valid email address
+              </div>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group full-width">
+              <label for="address">Address*</label>
+              <textarea id="address" formControlName="address" placeholder="Complete business address" rows="3" class="form-input"></textarea>
+              <div class="error-message" *ngIf="supplierForm.get('address')?.hasError('required') && supplierForm.get('address')?.touched">
+                Address is required
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Social Media Section -->
+        <div class="form-section">
+          <div class="section-header">
+            <i class="pi pi-share-alt"></i>
+            <h3>Social Media & Communication</h3>
+          </div>
+          <div class="form-row">
+            <div class="form-group half-width">
+              <label for="groupChatLink">Group Chat Link</label>
+              <input id="groupChatLink" type="text" formControlName="group_chat_link" placeholder="WhatsApp/Telegram group link" class="form-input">
+            </div>
+            <div class="form-group half-width">
+              <label for="facebook">Facebook</label>
+              <input id="facebook" type="text" formControlName="facebook" placeholder="Facebook page/profile" class="form-input">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group half-width">
+              <label for="viber">Viber</label>
+              <input id="viber" type="text" formControlName="viber" placeholder="Viber contact" class="form-input">
+            </div>
+            <div class="form-group half-width">
+              <label for="telegram">Telegram</label>
+              <input id="telegram" type="text" formControlName="telegram" placeholder="Telegram username" class="form-input">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group full-width">
+              <label for="instagram">Instagram</label>
+              <input id="instagram" type="text" formControlName="instagram" placeholder="Instagram handle" class="form-input">
+            </div>
+          </div>
+        </div>
+
+        <!-- User Assignment Section -->
+        <div class="form-section">
+          <div class="section-header">
+            <i class="pi pi-users"></i>
+            <h3>Assign to Departments/Users</h3>
+          </div>
+          <div class="user-selection-container">
+            <div class="selected-users-display">
+              <strong>Selected Users:</strong>
+              <span class="selected-users-text">{{ getSelectedUserNames() }}</span>
+            </div>
+            <button type="button" class="btn btn-secondary" (click)="toggleUserSelection()">
+              <i class="pi" [ngClass]="showUserSelection ? 'pi-times' : 'pi-users'"></i>
+              {{ showUserSelection ? 'Hide User Selection' : 'Select Users' }}
+            </button>
+            <button type="button" class="btn btn-secondary" (click)="clearUserSelection()">
+              <i class="pi pi-trash"></i>
+              Clear Selection
+            </button>
+          </div>
+          <!-- User Selection Modal -->
+          <div *ngIf="showUserSelection" class="user-selection-modal">
+            <div class="user-selection-header">
+              <h4>Select Users to Assign Supplier</h4>
+              <p>Choose which departments/users should have access to this supplier</p>
+            </div>
+            <div class="user-list-container">
+              <div *ngFor="let user of allUsers" class="user-item">
+                <mat-checkbox
+                  [checked]="selectedUsers.includes(user.id)"
+                  (change)="onUserSelectionChange(user.id, $event.checked)"
+                  class="user-checkbox">
+                  <div class="user-info">
+                    <span class="user-name">{{ user.name }}</span>
+                    <span class="user-email">{{ user.email }}</span>
+                    <span class="user-type">{{ user.usertype }}</span>
+                  </div>
+                </mat-checkbox>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Account Security Section -->
+        <div class="form-section">
+          <div class="section-header">
+            <i class="pi pi-shield"></i>
+            <h3>Account Security</h3>
+          </div>
+          <div class="form-row">
+            <div class="form-group full-width">
+              <label for="supplierPassword">Password*</label>
+              <input id="supplierPassword" type="password" formControlName="password" placeholder="Minimum 8 characters" class="form-input">
+              <div class="error-message" *ngIf="supplierForm.get('password')?.hasError('required') && supplierForm.get('password')?.touched">
+                Password is required
+              </div>
+              <div class="error-message" *ngIf="supplierForm.get('password')?.hasError('minlength') && supplierForm.get('password')?.touched">
+                Password must be at least 8 characters
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Form Actions -->
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" (click)="closeDialog()">
+            <i class="pi pi-times"></i>
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="supplierForm.invalid || selectedUsers.length === 0" (click)="onAddSupplier()">
+            <i class="pi pi-briefcase"></i>
+            Add Supplier
+          </button>
+        </div>
+      </form>
+    </div>
+  </ng-template>
+
+  <!-- Edit Supplier Dialog -->
+  <ng-template #editSupplierDialog class="box">
+    <div class="supplier-dialog-container">
+      <h2 mat-dialog-title class="dialog-title">
+        <mat-icon>edit</mat-icon>
+        Edit Supplier
+      </h2>
+
+      <form [formGroup]="supplierForm" (ngSubmit)="onUpdateSupplier()" class="supplier-dialog-form">
+        <!-- Basic Information Section -->
+        <div class="form-section">
+          <h3 class="section-title">
+            <mat-icon>info</mat-icon>
+            Basic Information
+          </h3>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Supplier Name</mat-label>
+              <input matInput formControlName="supplier_name" placeholder="Enter supplier company name" />
+              <mat-error *ngIf="supplierForm.get('supplier_name')?.hasError('required')">
+                Supplier name is required
+              </mat-error>
+            </mat-form-field>
+          </div>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="half-width">
+              <mat-label>Contact Person</mat-label>
+              <input matInput formControlName="contact_person" placeholder="Primary contact name" />
+              <mat-error *ngIf="supplierForm.get('contact_person')?.hasError('required')">
+                Contact person is required
+              </mat-error>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="half-width">
+              <mat-label>Phone Number</mat-label>
+              <input matInput formControlName="phone" placeholder="Contact phone number" />
+              <mat-error *ngIf="supplierForm.get('phone')?.hasError('required')">
+                Phone number is required
+              </mat-error>
+            </mat-form-field>
+          </div>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Email Address</mat-label>
+              <input matInput formControlName="email" placeholder="business@supplier.com" />
+              <mat-error *ngIf="supplierForm.get('email')?.hasError('required')">
+                Email is required
+              </mat-error>
+              <mat-error *ngIf="supplierForm.get('email')?.hasError('email')">
+                Please enter a valid email address
+              </mat-error>
+            </mat-form-field>
+          </div>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Address</mat-label>
+              <textarea matInput formControlName="address" placeholder="Complete business address" rows="3"></textarea>
+              <mat-error *ngIf="supplierForm.get('address')?.hasError('required')">
+                Address is required
+              </mat-error>
+            </mat-form-field>
+          </div>
+        </div>
+
+        <!-- Social Media Section -->
+        <div class="form-section">
+          <h3 class="section-title">
+            <mat-icon>share</mat-icon>
+            Social Media & Communication
+          </h3>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="half-width">
+              <mat-label>Group Chat Link</mat-label>
+              <input matInput formControlName="group_chat_link" placeholder="WhatsApp/Telegram group link" />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="half-width">
+              <mat-label>Facebook</mat-label>
+              <input matInput formControlName="facebook" placeholder="Facebook page/profile" />
+            </mat-form-field>
+          </div>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="half-width">
+              <mat-label>Viber</mat-label>
+              <input matInput formControlName="viber" placeholder="Viber contact" />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="half-width">
+              <mat-label>Telegram</mat-label>
+              <input matInput formControlName="telegram" placeholder="Telegram username" />
+            </mat-form-field>
+          </div>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Instagram</mat-label>
+              <input matInput formControlName="instagram" placeholder="Instagram handle" />
+            </mat-form-field>
+          </div>
+        </div>
+
+        <!-- User Assignment Section -->
+        <div class="form-section">
+          <h3 class="section-title">
+            <mat-icon>people</mat-icon>
+            Assign to Departments/Users
+          </h3>
+
+          <div class="user-selection-container">
+            <div class="selected-users-display">
+              <strong>Selected Users:</strong>
+              <span class="selected-users-text">{{ getSelectedUserNames() }}</span>
+            </div>
+
+            <button type="button" mat-stroked-button color="primary" (click)="toggleUserSelection()" class="select-users-btn">
+              <mat-icon>{{ showUserSelection ? 'close' : 'people' }}</mat-icon>
+              {{ showUserSelection ? 'Hide User Selection' : 'Select Users' }}
+            </button>
+
+            <button type="button" mat-stroked-button color="warn" (click)="clearUserSelection()" class="clear-selection-btn">
+              <mat-icon>clear_all</mat-icon>
+              Clear Selection
+            </button>
+          </div>
+
+          <!-- User Selection Modal -->
+          <div *ngIf="showUserSelection" class="user-selection-modal">
+            <div class="user-selection-header">
+              <h4>Select Users to Assign Supplier</h4>
+              <p>Choose which departments/users should have access to this supplier</p>
+            </div>
+
+            <div class="user-list-container">
+              <div *ngFor="let user of allUsers" class="user-item">
+                <mat-checkbox
+                  [checked]="selectedUsers.includes(user.id)"
+                  (change)="onUserSelectionChange(user.id, $event.checked)"
+                  class="user-checkbox">
+                  <div class="user-info">
+                    <span class="user-name">{{ user.name }}</span>
+                    <span class="user-email">{{ user.email }}</span>
+                    <span class="user-type">{{ user.usertype }}</span>
+                  </div>
+                </mat-checkbox>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Form Actions -->
+        <div class="form-actions">
+          <button mat-button type="button" (click)="closeDialog()" class="cancel-btn">
+            <mat-icon>cancel</mat-icon>
+            Cancel
+          </button>
+          <button mat-raised-button color="primary" type="submit"
+                  [disabled]="!supplierForm.get('supplier_name')?.valid ||
+                             !supplierForm.get('contact_person')?.valid ||
+                             !supplierForm.get('phone')?.valid ||
+                             !supplierForm.get('email')?.valid ||
+                             !supplierForm.get('address')?.valid"
+                  class="submit-btn">
+            <mat-icon>save</mat-icon>
+            Update Supplier
+          </button>
+        </div>
+      </form>
+    </div>
+  </ng-template>
+</div>

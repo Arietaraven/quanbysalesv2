@@ -1,0 +1,449 @@
+<div class="loading-overlay" *ngIf="loading">
+  <div class="loading-content">
+    <div class="logo-loader">
+      <div class="logo-glow"></div>
+      <img src="/images/quanby.png" alt="Quanby Logo">
+    </div>
+    <h3>Loading Supplier Profile...</h3>
+  </div>
+</div>
+
+<app-sidebar (collapsedChange)="onSidebarCollapsed($event)"></app-sidebar>
+
+<div class="supplier-profile-page" [class.collapsed]="isCollapsed">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <div class="header-text">
+        <h1 class="page-title">Supplier Profile</h1>
+        <p class="page-subtitle">View detailed information about suppliers and their product offerings</p>
+      </div>
+      <div class="page-actions">
+        <button *ngIf="!editMode" class="edit-btn" (click)="enableEdit()">
+          <i class="pi pi-pencil"></i> Edit
+        </button>
+        <button *ngIf="supplier && !editMode" class="btn btn-primary add-product-btn" (click)="openAddEquipmentDialog()">
+          <i class="pi pi-plus"></i> Add Product
+        </button>
+        <div *ngIf="editMode" class="edit-actions">
+          <button class="save-btn" [disabled]="saving" (click)="saveEdit()">
+            <i class="pi pi-check"></i> Save
+          </button>
+          <button class="cancel-btn" [disabled]="saving" (click)="cancelEdit()">
+            <i class="pi pi-times"></i> Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="profile-container">
+    <!-- Supplier Profile Card -->
+    <div class="profile-card" *ngIf="supplier">
+      <div class="profile-header">
+        <div class="supplier-avatar">
+          <i class="pi pi-building"></i>
+        </div>
+        <div class="supplier-info">
+          <h2 class="supplier-name" *ngIf="!editMode">{{ supplier.supplier_name }}</h2>
+          <input *ngIf="editMode" class="edit-input supplier-name-input" [(ngModel)]="supplierEdit.supplier_name" placeholder="Supplier Name" />
+          <div class="supplier-meta">
+            <div class="meta-item">
+              <i class="pi pi-map-marker"></i>
+              <span *ngIf="!editMode">{{ supplier.address || 'No address provided' }}</span>
+              <input *ngIf="editMode" class="edit-input" [(ngModel)]="supplierEdit.address" placeholder="Address" />
+            </div>
+            <div class="meta-item">
+              <i class="pi pi-star-fill"></i>
+              <span *ngIf="!editMode">{{ supplier.rating || 'Not rated' }}</span>
+              <input *ngIf="editMode" class="edit-input" type="number" min="0" max="5" step="0.1" [(ngModel)]="supplierEdit.rating" placeholder="Rating" />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div *ngIf="errorMsg && editMode" class="error-msg">{{ errorMsg }}</div>
+
+      <div class="profile-content">
+        <!-- Contact Information -->
+        <div class="section">
+          <h3 class="section-title">
+            <i class="pi pi-envelope"></i>
+            Contact Information
+          </h3>
+          <div class="contact-grid">
+            <div class="contact-item">
+              <span class="contact-label">Contact Person</span>
+              <span class="contact-value" *ngIf="!editMode">{{ supplier.contact_person || 'N/A' }}</span>
+              <input *ngIf="editMode" class="edit-input" [(ngModel)]="supplierEdit.contact_person" placeholder="Contact Person" />
+            </div>
+            <div class="contact-item">
+              <span class="contact-label">Phone</span>
+              <span class="contact-value" *ngIf="!editMode">{{ supplier.phone || 'N/A' }}</span>
+              <input *ngIf="editMode" class="edit-input" [(ngModel)]="supplierEdit.phone" placeholder="Phone" />
+            </div>
+            <div class="contact-item">
+              <span class="contact-label">Email</span>
+              <span class="contact-value" *ngIf="!editMode">{{ supplier.email || 'N/A' }}</span>
+              <input *ngIf="editMode" class="edit-input" [(ngModel)]="supplierEdit.email" placeholder="Email" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Social Media -->
+        <div class="section" *ngIf="hasSocialMedia() || editMode">
+          <h3 class="section-title">
+            <i class="pi pi-share-alt"></i>
+            Social Media
+          </h3>
+          <div class="social-media-grid" *ngIf="!editMode">
+            <a *ngIf="supplier.facebook" href="{{supplier.facebook}}" target="_blank" class="social-item facebook">
+              <i class="pi pi-facebook"></i>
+              <span>Facebook</span>
+            </a>
+            <a *ngIf="supplier.viber" href="viber://chat?number={{supplier.viber}}" class="social-item viber">
+              <i class="pi pi-comments"></i>
+              <span>Viber</span>
+            </a>
+            <a *ngIf="supplier.telegram" href="https://t.me/{{supplier.telegram}}" target="_blank" class="social-item telegram">
+              <i class="pi pi-send"></i>
+              <span>Telegram</span>
+            </a>
+            <a *ngIf="supplier.instagram" href="https://instagram.com/{{supplier.instagram}}" target="_blank" class="social-item instagram">
+              <i class="pi pi-camera"></i>
+              <span>Instagram</span>
+            </a>
+          </div>
+          <div class="social-media-edit-grid" *ngIf="editMode">
+            <div class="social-edit-item">
+              <i class="pi pi-facebook"></i>
+              <input class="edit-input" [(ngModel)]="supplierEdit.facebook" placeholder="Facebook URL" />
+            </div>
+            <div class="social-edit-item">
+              <i class="pi pi-comments"></i>
+              <input class="edit-input" [(ngModel)]="supplierEdit.viber" placeholder="Viber Number" />
+            </div>
+            <div class="social-edit-item">
+              <i class="pi pi-send"></i>
+              <input class="edit-input" [(ngModel)]="supplierEdit.telegram" placeholder="Telegram Username" />
+            </div>
+            <div class="social-edit-item">
+              <i class="pi pi-camera"></i>
+              <input class="edit-input" [(ngModel)]="supplierEdit.instagram" placeholder="Instagram Username" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Brands Offered -->
+        <div class="section">
+          <h3 class="section-title">
+            <i class="pi pi-tags"></i>
+            Brands Offered
+          </h3>
+          <div class="brands-grid" *ngIf="uniqueBrands.length > 0">
+            <div
+              class="brand-item"
+              *ngFor="let brand of uniqueBrands"
+              (click)="selectBrand(brand)"
+              [class.selected]="selectedBrand === brand">
+              <span class="brand-name">{{ brand || 'N/A' }}</span>
+              <span class="brand-count" *ngIf="getBrandCount(brand) > 0">
+                {{ getBrandCount(brand) }}
+              </span>
+            </div>
+          </div>
+          <div class="empty-state" *ngIf="uniqueBrands.length === 0">
+            <i class="pi pi-inbox"></i>
+            <span>No brands registered for this supplier</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Products Table -->
+    <div class="products-table">
+      <div class="table-header">
+        <div class="header-title-group">
+          <div class="table-title">Products</div>
+          <div class="table-stats">
+            <span class="stat-item">
+              <i class="pi pi-box"></i>
+              {{ supplierItems.length }} Products
+            </span>
+            <span class="stat-item">
+              <i class="pi pi-tags"></i>
+              {{ uniqueBrands.length }} Brands
+            </span>
+          </div>
+        </div>
+        <div class="table-controls">
+          <div class="search-container">
+            <i class="pi pi-search search-icon"></i>
+            <input
+              type="text"
+              [(ngModel)]="productSearchQuery"
+              placeholder="Search products..."
+              class="search-input"
+              (input)="filterProducts()"
+            />
+          
+          </div>
+          <div class="brand-filter" *ngIf="selectedBrand">
+            <span class="filter-badge">
+              <i class="pi pi-tag"></i>
+              <span>{{ selectedBrand }}</span>
+              <button class="clear-filter" (click)="clearBrandFilter()">
+                <i class="pi pi-times"></i>
+              </button>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Equipment Filter Bar: Individual / Package Toggle -->
+      <div class="equipment-tab-bar">
+        <button 
+          class="equipment-tab"
+          [class.active]="equipmentView === 'individual'"
+          (click)="equipmentView = 'individual'">
+          <i class="pi pi-box"></i>
+          <span>Individual Equipment</span>
+        </button>
+        <button 
+          class="equipment-tab"
+          [class.active]="equipmentView === 'package'"
+          (click)="equipmentView = 'package'">
+          <i class="pi pi-boxes"></i>
+          <span>Package Equipment</span>
+        </button>
+      </div>
+
+      <!-- Individual Equipment Table -->
+      <div *ngIf="equipmentView === 'individual'">
+        <p-table
+          #dt
+          [value]="paginatedIndividualEquipment"
+          [globalFilterFields]="['brand','model','category']"
+          styleClass="elegant-table"
+          [loading]="loading"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th pSortableColumn="brand" style="width:18%">
+                <div class="header-content">
+                  <span>BRAND</span>
+                  <p-sortIcon field="brand"></p-sortIcon>
+                </div>
+              </th>
+              <th pSortableColumn="model" style="width:22%">
+                <div class="header-content">
+                  <span>MODEL</span>
+                  <p-sortIcon field="model"></p-sortIcon>
+                </div>
+              </th>
+              <th pSortableColumn="category" style="width:15%">
+                <div class="header-content">
+                  <span>CATEGORY</span>
+                  <p-sortIcon field="category"></p-sortIcon>
+                </div>
+              </th>
+              <th pSortableColumn="supplier_cost" style="width:15%">
+                <div class="header-content">
+                  <span>COST</span>
+                  <p-sortIcon field="supplier_cost"></p-sortIcon>
+                </div>
+              </th>
+              <th pSortableColumn="stock" style="width:10%">
+                <div class="header-content">
+                  <span>STOCK</span>
+                  <p-sortIcon field="stock"></p-sortIcon>
+                </div>
+              </th>
+              <th style="width:20%">
+                <div class="header-content">
+                  <span>IMAGES</span>
+                </div>
+              </th>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="body" let-item>
+            <tr>
+              <td class="brand-cell">{{ item.brand || '-' }}</td>
+              <td>{{ item.model || '-' }}</td>
+              <td>{{ item.category || '-' }}</td>
+              <td class="cost-cell">{{ item.supplier_cost ? (item.supplier_cost | currency) : '-' }}</td>
+              <td>
+                <span class="stock-indicator" [class.low-stock]="item.quantity < 5">
+                  {{ item.quantity || 0 }}
+                </span>
+              </td>
+              <td>
+                <div class="product-images" *ngIf="item.product_images && item.product_images.length > 0">
+                  <img
+                    *ngFor="let image of item.product_images | slice:0:2"
+                    [src]="image"
+                    alt="{{ item.brand }}"
+                    class="product-thumbnail"
+                    (click)="openImageDialog(image)"
+                    onError="this.src='assets/default-product.png'" />
+                  <span class="more-images" *ngIf="item.product_images.length > 2">
+                    +{{ item.product_images.length - 2 }}
+                  </span>
+                </div>
+                <span class="no-images" *ngIf="!item.product_images || item.product_images.length === 0">
+                  <i class="pi pi-image"></i>
+                  <span>No images</span>
+                </span>
+              </td>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="6" class="empty-message">
+                <div class="empty-content">
+                  <i class="pi pi-inbox empty-icon"></i>
+                  <h4>No products available</h4>
+                  <p *ngIf="selectedBrand">Clear brand filter to see all products</p>
+                  <p *ngIf="!selectedBrand">This supplier has no products registered yet</p>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+
+      <!-- Package Equipment Table -->
+      <div *ngIf="equipmentView === 'package'">
+        <p-table
+          #dt
+          [value]="paginatedPackageEquipment"
+          [globalFilterFields]="['name','category']"
+          styleClass="elegant-table"
+          [loading]="loading"
+          [sortField]="sortField"
+          [sortOrder]="sortOrder"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th pSortableColumn="name" style="width:18%">
+                <div class="header-content">
+                  <span>PACKAGE NAME</span>
+                  <p-sortIcon field="name"></p-sortIcon>
+                </div>
+              </th>
+              <th pSortableColumn="category" style="width:15%">
+                <div class="header-content">
+                  <span>CATEGORY</span>
+                  <p-sortIcon field="category"></p-sortIcon>
+                </div>
+              </th>
+              <th style="width:25%">
+                <div class="header-content">
+                  <span>ITEMS</span>
+                </div>
+              </th>
+              <th pSortableColumn="supplier_cost" style="width:15%">
+                <div class="header-content">
+                  <span>COST</span>
+                  <p-sortIcon field="supplier_cost"></p-sortIcon>
+                </div>
+              </th>
+              <th pSortableColumn="quantity" style="width:10%">
+                <div class="header-content">
+                  <span>STOCK</span>
+                  <p-sortIcon field="quantity"></p-sortIcon>
+                </div>
+              </th>
+              <th style="width:17%">
+                <div class="header-content">
+                  <span>IMAGES</span>
+                </div>
+              </th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-item>
+            <tr>
+              <td>{{ item.name || '-' }}</td>
+              <td>{{ item.category || '-' }}</td>
+              <td>
+                <ul class="package-items-list">
+                  <li *ngFor="let pkgItem of parsePackageItems(item.package_items)">
+                    <span class="pkg-item-brand">{{ pkgItem.item_brand }}</span>
+                    <span class="pkg-item-model">{{ pkgItem.item_model }}</span>
+                    <span class="pkg-item-qty">({{ pkgItem.item_quantity }})</span>
+                  </li>
+                </ul>
+              </td>
+              <td class="cost-cell">{{ item.supplier_cost ? (item.supplier_cost | currency) : '-' }}</td>
+              <td>
+                <span class="stock-indicator"
+                      [class.low-stock]="item.quantity < 5 && item.quantity > 0"
+                      [class.no-stock]="item.quantity == 0"
+                      [class.high-stock]="item.quantity >= 5">
+                  {{ item.quantity || 0 }}
+                </span>
+              </td>
+              <td>
+                <div class="product-images" *ngIf="parseImages(item.product_images).length > 0">
+                  <img
+                    *ngFor="let image of parseImages(item.product_images) | slice:0:2"
+                    [src]="image"
+                    alt="{{ item.name }}"
+                    class="product-thumbnail"
+                    (click)="openImageDialog(image)"
+                    onError="this.src='assets/default-product.png'" />
+                  <span class="more-images" *ngIf="parseImages(item.product_images).length > 2">
+                    +{{ parseImages(item.product_images).length - 2 }}
+                  </span>
+                </div>
+                <span class="no-images" *ngIf="parseImages(item.product_images).length === 0">
+                  <i class="pi pi-image"></i>
+                  <span>No images</span>
+                </span>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="6" class="empty-message">
+                <div class="empty-content">
+                  <i class="pi pi-inbox empty-icon"></i>
+                  <h4>No package equipment available</h4>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+
+      <!-- SHADCN-style Pagination Bar: Rows Per Page + Paginator Side by Side -->
+      <div class="shadcn-pagination-bar">
+        <div class="shadcn-rows-dropdown">
+          <label for="rowsPerPage">Rows per page:</label>
+          <div class="shadcn-dropdown-wrapper">
+            <select id="rowsPerPage" class="shadcn-dropdown" [(ngModel)]="rowsPerPage" (change)="changeRowsPerPage(rowsPerPage)">
+              <option *ngFor="let opt of rowsPerPageOptions" [value]="opt">{{ opt }}</option>
+            </select>
+            <span class="dropdown-arrow">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M6 8l4 4 4-4" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          </div>
+        </div>
+        <div class="shadcn-pagination">
+          <button (click)="goToPage(1)" [disabled]="currentPage === 1">&#171;</button>
+          <button (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 1">&#8249;</button>
+          <ng-container *ngFor="let page of [].constructor(totalPages); let i = index">
+            <button (click)="goToPage(i + 1)" [class.active]="currentPage === (i + 1)">{{ i + 1 }}</button>
+          </ng-container>
+          <button (click)="goToPage(currentPage + 1)" [disabled]="currentPage === totalPages">&#8250;</button>
+          <button (click)="goToPage(totalPages)" [disabled]="currentPage === totalPages">&#187;</button>
+          <span class="shadcn-pagination-info">
+            Showing {{ (filteredItems.length === 0) ? 0 : ((currentPage - 1) * rowsPerPage + 1) }}
+            to {{ min(currentPage * rowsPerPage, filteredItems.length) }} of {{ filteredItems.length }} entries
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

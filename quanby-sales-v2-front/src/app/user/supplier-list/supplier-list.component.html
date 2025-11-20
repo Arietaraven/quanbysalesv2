@@ -1,0 +1,437 @@
+<!-- Loading Overlay -->
+<div class="loading-overlay" *ngIf="isLoading">
+  <div class="loading-content">
+    <div class="logo-loader">
+      <div class="logo-glow"></div>
+      <img src="/images/quanby.png" alt="Quanby Logo">
+    </div>
+    <h3>Loading Supplier List...</h3>
+  </div>
+</div>
+
+<app-sidebar (collapsedChange)="onSidebarCollapsed($event)" (themeChange)="onThemeChange($event)"></app-sidebar>
+<app-breadcrumb [sidebarCollapsed]="isCollapsed"></app-breadcrumb>
+
+<div class="supplier-list-container" [class.collapsed]="isCollapsed">
+  <!-- Header Section -->
+  <div class="page-header">
+    <div class="header-content">
+      <div class="header-text">
+        <h1 class="page-title">Supplier Directory</h1>
+        <p class="page-subtitle">Manage your supplier relationships and track contact information</p>
+      </div>
+      <div class="header-actions">
+        <div class="search-container">
+          <span class="search-icon">search</span>
+          <input
+            type="text"
+            [(ngModel)]="searchQuery"
+            placeholder="Search suppliers..."
+            class="search-input"
+            (input)="filterSuppliers()"
+          />
+        </div>
+        <button class="add-button" (click)="openAddSupplierDialog()">
+          <span class="button-icon">add</span>
+          Add Supplier
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab Navigation -->
+  <div class="tab-navigation">
+    <div class="tab-container">
+      <button
+        class="tab-button"
+        [class.active]="activeTab === 'current'"
+        (click)="switchTab('current')">
+        <span class="tab-icon">person</span>
+        <span class="tab-label">Current Supplier</span>
+        <span class="tab-count" *ngIf="getCurrentSupplierCount() > 0">({{ getCurrentSupplierCount() }})</span>
+      </button>
+      <button
+        class="tab-button"
+        [class.active]="activeTab === 'all'"
+        (click)="switchTab('all')">
+        <span class="tab-icon">business</span>
+        <span class="tab-label">All Suppliers</span>
+        <span class="tab-count" *ngIf="getAllSupplierCount() > 0">({{ getAllSupplierCount() }})</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Table Section -->
+  <div class="table-section">
+    <div class="table-container">
+      <div class="table-header">
+        <h2 class="table-title">Suppliers</h2>
+        <div class="table-stats">
+          <span class="stat-item">
+            <i class="pi pi-users"></i>
+            <span>{{ dataSource.data.length }} Total Suppliers</span>
+          </span>
+          <span class="stat-item">
+            <i class="pi pi-check-circle"></i>
+            <span>{{ getActiveSupplierCount() }} Active</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Modern Table -->
+      <div class="modern-table-container">
+        <table class="modern-table">
+          <thead>
+            <tr>
+              <th class="table-header-cell">
+                <div class="header-content">
+                  <span>Supplier Information</span>
+                  <i class="pi pi-sort"></i>
+                </div>
+              </th>
+              <th class="table-header-cell">
+                <div class="header-content">
+                  <span>Contact Person</span>
+                  <i class="pi pi-sort"></i>
+                </div>
+              </th>
+              <th class="table-header-cell">
+                <div class="header-content">
+                  <span>Contact</span>
+                  <i class="pi pi-sort"></i>
+                </div>
+              </th>
+              <th class="table-header-cell">
+                <div class="header-content">
+                  <span>Email</span>
+                  <i class="pi pi-sort"></i>
+                </div>
+              </th>
+              <th class="table-header-cell">
+                <div class="header-content">
+                  <span>Status</span>
+                  <i class="pi pi-sort"></i>
+                </div>
+              </th>
+              <th class="table-header-cell">
+                <div class="header-content">
+                  <span>Actions</span>
+                </div>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let supplier of paginatedData" class="table-row">
+              <td class="table-cell supplier-cell">
+                <div class="supplier-info">
+                  <div class="supplier-avatar">
+                    <i class="pi pi-building"></i>
+                  </div>
+                  <div class="supplier-details">
+                    <span class="supplier-name">{{ supplier.supplier_name }}</span>
+                    <span class="supplier-address">{{ supplier.address || 'No address provided' }}</span>
+                  </div>
+                </div>
+              </td>
+              <td class="table-cell">
+                <div class="contact-info">
+                  <span class="contact-value">{{ supplier.contact_person }}</span>
+                  <span class="contact-label">Contact Person</span>
+                </div>
+              </td>
+              <td class="table-cell">
+                <div class="contact-info">
+                  <span class="contact-value">{{ supplier.phone || 'Not provided' }}</span>
+                  <span class="contact-label">Phone</span>
+                </div>
+              </td>
+              <td class="table-cell">
+                <div class="contact-info">
+                  <span class="contact-value">{{ supplier.email || 'Not provided' }}</span>
+                  <span class="contact-label">Email</span>
+                </div>
+              </td>
+              <td class="table-cell">
+                <span [ngClass]="supplier.status === 'active' ? 'badge-success' : 'badge-danger'">
+                  {{ supplier.status | titlecase }}
+                </span>
+              </td>
+              <td class="table-cell actions-cell">
+              <div class="action-menu-wrapper" [class.open]="openMenuSupplierId === supplier.id">
+                <button class="action-menu-btn"
+                        (click)="toggleActionMenu(supplier.id); $event.stopPropagation()"
+                        title="Actions">
+                  <i class="pi pi-ellipsis-h"></i>
+                </button>
+                <div class="action-menu-dropdown" *ngIf="openMenuSupplierId === supplier.id">
+                  <button class="dropdown-action-btn"
+                          [routerLink]="['/supplier-profile', supplier.id]"
+                          (click)="closeActionMenu(); $event.stopPropagation()">
+                    <i class="pi pi-eye"></i> View
+                  </button>
+                  <button class="dropdown-action-btn"
+                          (click)="editSupplier(supplier); closeActionMenu(); $event.stopPropagation()">
+                    <i class="pi pi-pencil"></i> Edit
+                  </button>
+                  <button class="dropdown-action-btn delete"
+                          (click)="confirmDelete(supplier.id); closeActionMenu(); $event.stopPropagation()">
+                    <i class="pi pi-trash"></i> Delete
+                  </button>
+                </div>
+              </div>
+            </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Empty State -->
+        <div *ngIf="dataSource.data.length === 0" class="empty-state">
+          <div class="empty-icon">
+            <i class="pi pi-inbox"></i>
+          </div>
+          <h3>No Suppliers Found</h3>
+          <p>
+            <span *ngIf="activeTab === 'current'">No suppliers assigned to you</span>
+            <span *ngIf="activeTab === 'all'">There are currently no suppliers to display.</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Pagination -->
+      <!-- Custom Paginator -->
+      <div class="custom-paginator" *ngIf="totalSuppliers > 0">
+        <span class="paginator-label">
+          Items per page:
+          <select [(ngModel)]="rows" (change)="onCustomPageSizeChange($event)">
+            <option *ngFor="let size of [5, 10, 25, 100]" [value]="size">{{ size }}</option>
+          </select>
+        </span>
+        <span class="paginator-range">
+          {{ getPageStart() }} – {{ getPageEnd() }} of {{ totalSuppliers }}
+        </span>
+        <button class="paginator-btn" [disabled]="pageIndex === 0" (click)="goToPage(0)">
+          &#171;
+        </button>
+        <button class="paginator-btn" [disabled]="pageIndex === 0" (click)="goToPage(pageIndex - 1)">
+          &#8249;
+        </button>
+        <button class="paginator-btn" [disabled]="(pageIndex + 1) * rows >= totalSuppliers" (click)="goToPage(pageIndex + 1)">
+          &#8250;
+        </button>
+        <button class="paginator-btn" [disabled]="(pageIndex + 1) * rows >= totalSuppliers" (click)="goToPage(lastPage)">
+          &#187;
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Supplier Dialog -->
+<p-dialog
+  [(visible)]="showAddDialog"
+  [modal]="true"
+  [style]="{width: '85%', maxWidth: '800px'}"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="supplier-dialog"
+  [showHeader]="false"
+  [dismissableMask]="true"
+  [closeOnEscape]="true"
+  [baseZIndex]="1000"
+  [blockScroll]="true"
+  [maskStyleClass]="'custom-overlay-mask'"
+  [transitionOptions]="'300ms cubic-bezier(0.4, 0, 0.2, 1)'">
+
+  <div class="supplier-dialog-container">
+    <!-- Header Section -->
+    <div class="modal-header">
+      <div class="header-content">
+        <h2 class="modal-title">{{ editingSupplier ? 'Edit' : 'Add' }} Supplier</h2>
+        <button class="modal-close" (click)="closeDialog()">
+          <i class="pi pi-times"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Form Section -->
+    <div class="modal-body">
+      <form [formGroup]="supplierForm" (ngSubmit)="onSubmit()" class="dialog-form">
+        <!-- Row 1: Supplier Name and Contact Person -->
+        <div class="form-row">
+          <div class="form-field">
+            <label for="supplier_name">Supplier Name</label>
+            <input
+              id="supplier_name"
+              type="text"
+              formControlName="supplier_name"
+              placeholder="Enter supplier name"
+              [class.invalid]="supplierForm.get('supplier_name')?.invalid && supplierForm.get('supplier_name')?.touched"
+            >
+            <div class="error-message" *ngIf="supplierForm.get('supplier_name')?.invalid && supplierForm.get('supplier_name')?.touched">
+              Supplier name is required
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="contact_person">Contact Person</label>
+            <input
+              id="contact_person"
+              type="text"
+              formControlName="contact_person"
+              placeholder="Enter contact person"
+              [class.invalid]="supplierForm.get('contact_person')?.invalid && supplierForm.get('contact_person')?.touched"
+            >
+            <div class="error-message" *ngIf="supplierForm.get('contact_person')?.invalid && supplierForm.get('contact_person')?.touched">
+              Contact person is required
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: Phone and Email -->
+        <div class="form-row">
+          <div class="form-field">
+            <label for="phone">Phone Number</label>
+            <input
+              id="phone"
+              type="tel"
+              formControlName="phone"
+              placeholder="Enter phone number"
+              [class.invalid]="supplierForm.get('phone')?.invalid && supplierForm.get('phone')?.touched"
+            >
+            <div class="error-message" *ngIf="supplierForm.get('phone')?.invalid && supplierForm.get('phone')?.touched">
+              Valid phone number is required
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="email">Email</label>
+            <input
+              id="email"
+              type="email"
+              formControlName="email"
+              placeholder="Enter email address"
+              [class.invalid]="supplierForm.get('email')?.invalid && supplierForm.get('email')?.touched"
+            >
+            <div class="error-message" *ngIf="supplierForm.get('email')?.invalid && supplierForm.get('email')?.touched">
+              Valid email is required
+            </div>
+          </div>
+        </div>
+
+        <!-- Status and Address -->
+        <div class="form-row">
+          <div class="form-field">
+            <label for="status">Status</label>
+            <select id="status" formControlName="status">
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="address">Address</label>
+            <input
+              id="address"
+              type="text"
+              formControlName="address"
+              placeholder="Enter full address"
+              [class.invalid]="supplierForm.get('address')?.invalid && supplierForm.get('address')?.touched"
+            >
+            <div class="error-message" *ngIf="supplierForm.get('address')?.invalid && supplierForm.get('address')?.touched">
+              Address is required
+            </div>
+          </div>
+        </div>
+
+        <!-- Social Media Contacts -->
+        <div class="section-title">Social Media Contacts (Optional)</div>
+        <div class="form-row">
+          <div class="form-field">
+            <label for="facebook">Facebook Page</label>
+            <input
+              id="facebook"
+              type="text"
+              formControlName="facebook"
+              placeholder="Enter Facebook page"
+            >
+          </div>
+
+          <div class="form-field">
+            <label for="viber">Viber</label>
+            <input
+              id="viber"
+              type="text"
+              formControlName="viber"
+              placeholder="Enter Viber number"
+            >
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="telegram">Telegram</label>
+            <input
+              id="telegram"
+              type="text"
+              formControlName="telegram"
+              placeholder="Enter Telegram username"
+            >
+          </div>
+
+          <div class="form-field">
+            <label for="instagram">Instagram</label>
+            <input
+              id="instagram"
+              type="text"
+              formControlName="instagram"
+              placeholder="Enter Instagram handle"
+            >
+          </div>
+        </div>
+
+        <!-- Dialog Actions -->
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-outline" (click)="closeDialog()">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="supplierForm.invalid">
+            {{ editingSupplier ? 'Update' : 'Save' }} Supplier
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</p-dialog>
+
+<!-- Delete Confirmation Dialog -->
+<p-dialog
+  [(visible)]="showDeleteDialog"
+  [modal]="true"
+  [style]="{width: '400px'}"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="confirmation-dialog"
+  [showHeader]="false"
+  [dismissableMask]="true"
+  [closeOnEscape]="true"
+  [baseZIndex]="1000"
+  [blockScroll]="true"
+  [maskStyleClass]="'custom-overlay-mask'"
+  [transitionOptions]="'300ms cubic-bezier(0.4, 0, 0.2, 1)'">
+
+  <div class="confirmation-dialog-container">
+    <div class="modal-header">
+      <div class="header-content">
+        <h3 class="modal-title">Confirm Delete</h3>
+        <button class="modal-close" (click)="closeDeleteDialog()">
+          <i class="pi pi-times"></i>
+        </button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <p>Are you sure you want to delete this supplier? This action cannot be undone.</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-outline" (click)="closeDeleteDialog()">Cancel</button>
+        <button type="button" class="btn btn-danger" (click)="deleteSupplier()">Delete</button>
+      </div>
+    </div>
+  </div>
+</p-dialog>

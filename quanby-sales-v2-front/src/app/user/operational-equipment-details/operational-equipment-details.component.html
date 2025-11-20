@@ -1,0 +1,400 @@
+<app-sidebar (collapsedChange)="onSidebarCollapsed($event)"></app-sidebar>
+<app-breadcrumb [sidebarCollapsed]="isCollapsed"></app-breadcrumb>
+
+<div class="equipment-details-container" [class.collapsed]="isCollapsed" *ngIf="equipmentData">
+  <!-- Header Section -->
+  <div class="page-header">
+    <div class="header-content">
+      <div class="header-text">
+        <h1 class="page-title">
+          <i class="pi pi-tools"></i>
+          {{ equipmentData.name }}
+        </h1>
+        <p class="page-subtitle">Operational Equipment Details & Management</p>
+      </div>
+      <div class="header-actions">
+        <!-- <button routerLink="/equipment-list" class="btn-back">
+          <i class="pi pi-arrow-left"></i>
+          Back to List
+        </button> -->
+      </div>
+    </div>
+  </div>
+
+  <div class="content-grid">
+    <!-- Left Panel - Equipment Overview -->
+    <div class="left-panel">
+      <!-- Equipment Card -->
+      <div class="equipment-card">
+        <div class="equipment-image-container">
+          <img [src]="equipmentData.images?.[0] || 'assets/default-image.png'"
+               alt="Equipment Image" class="equipment-image">
+          <div class="equipment-badges">
+            <span class="status-badge" [ngClass]="'status-' + (equipmentData.status || 'available').toLowerCase()">
+              {{ equipmentData.status || 'Available' }}
+            </span>
+            <span class="condition-badge" [ngClass]="'condition-' + (equipmentData.condition || 'good').toLowerCase()">
+              {{ equipmentData.condition || 'Good' }}
+            </span>
+            <span *ngIf="equipmentData.damaged" class="damage-badge">
+              <i class="pi pi-exclamation-triangle"></i>
+              Damaged
+            </span>
+          </div>
+        </div>
+
+        <div class="equipment-info">
+          <h2 class="equipment-title">{{ equipmentData.name }}</h2>
+          <p class="equipment-subtitle">
+            <i class="pi pi-tag"></i>
+            {{ equipmentData.brand }} - {{ equipmentData.model }}
+          </p>
+
+          <!-- Quick Stats -->
+          <div class="quick-stats">
+            <div class="stat-item">
+              <div class="stat-value">{{ equipmentData.quantity }}</div>
+              <div class="stat-label">In Stock</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value">{{ equipmentData.date_acquired | date:'yyyy' }}</div>
+              <div class="stat-label">Acquired</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value">{{ equipmentMovements.length }}</div>
+              <div class="stat-label">Movements</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Equipment Details Card -->
+      <div class="detail-card">
+        <div class="card-header">
+          <h3 class="card-title">
+            <i class="pi pi-info-circle"></i>
+            Equipment Details
+          </h3>
+        </div>
+        <div class="card-content">
+          <div class="detail-row">
+            <span class="label">Quantity</span>
+            <span class="value">
+              <span *ngIf="!editing['quantity']">{{ equipmentData.quantity }} <button class="action-btn-edit" (click)="startEdit('quantity')"><i class="pi pi-pencil"></i></button></span>
+              <span *ngIf="editing['quantity']">
+                <input type="number" [(ngModel)]="editedValues['quantity']" min="0" class="form-control-sm" style="width: 80px;">
+                <button class="action-btn-save" (click)="saveEdit('quantity')"><i class="pi pi-check"></i></button>
+                <button class="action-btn-cancel" (click)="cancelEdit('quantity')"><i class="pi pi-times"></i></button>
+              </span>
+            </span>
+          </div>
+          <div class="detail-row" *ngIf="equipmentData.product_type">
+            <span class="label">Type</span>
+            <span class="value">{{ equipmentData.product_type }}</span>
+          </div>
+          <div class="detail-row" *ngIf="equipmentData.property_number">
+            <span class="label">Property Number</span>
+            <span class="value">{{ equipmentData.property_number }}</span>
+          </div>
+          <div class="detail-row" *ngIf="equipmentData.serial_number">
+            <span class="label">Serial Number</span>
+            <span class="value">{{ equipmentData.serial_number }}</span>
+          </div>
+          <div class="detail-row" *ngIf="equipmentData.size">
+            <span class="label">Size</span>
+            <span class="value">
+              <span *ngIf="!editing['size']">{{ equipmentData.size }} <button class="action-btn-edit" (click)="startEdit('size')"><i class="pi pi-pencil"></i></button></span>
+              <span *ngIf="editing['size']">
+                <input type="text" [(ngModel)]="editedValues['size']" class="form-control-sm" style="width: 80px;">
+                <button class="action-btn-save" (click)="saveEdit('size')"><i class="pi pi-check"></i></button>
+                <button class="action-btn-cancel" (click)="cancelEdit('size')"><i class="pi pi-times"></i></button>
+              </span>
+            </span>
+          </div>
+          <div class="detail-row" *ngIf="equipmentData.color">
+            <span class="label">Color</span>
+            <span class="value">
+              <span *ngIf="!editing['color']">{{ equipmentData.color }} <button class="action-btn-edit" (click)="startEdit('color')"><i class="pi pi-pencil"></i></button></span>
+              <span *ngIf="editing['color']">
+                <input type="text" [(ngModel)]="editedValues['color']" class="form-control-sm" style="width: 80px;">
+                <button class="action-btn-save" (click)="saveEdit('color')"><i class="pi pi-check"></i></button>
+                <button class="action-btn-cancel" (click)="cancelEdit('color')"><i class="pi pi-times"></i></button>
+              </span>
+            </span>
+          </div>
+          <div class="detail-row" *ngIf="equipmentData.software_name">
+            <span class="label">Software</span>
+            <span class="value">
+              <span *ngIf="!editing['software_name']">{{ equipmentData.software_name }} <button class="action-btn-edit" (click)="startEdit('software_name')"><i class="pi pi-pencil"></i></button></span>
+              <span *ngIf="editing['software_name']">
+                <input type="text" [(ngModel)]="editedValues['software_name']" class="form-control-sm" style="width: 120px;">
+                <button class="action-btn-save" (click)="saveEdit('software_name')"><i class="pi pi-check"></i></button>
+                <button class="action-btn-cancel" (click)="cancelEdit('software_name')"><i class="pi pi-times"></i></button>
+              </span>
+            </span>
+          </div>
+          <div class="detail-row">
+            <span class="label">Date Acquired</span>
+            <span class="value">{{ equipmentData.date_acquired | date }}</span>
+          </div>
+          <div class="detail-row" *ngIf="equipmentData.return_slip">
+            <span class="label">Return Slip</span>
+            <span class="value">
+              <button class="btn-link" (click)="openReturnSlip(equipmentData.return_slip); $event.preventDefault()">
+                <i class="pi pi-file-pdf"></i>
+                View Document
+              </button>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Maintenance Logs Card -->
+      <div class="detail-card">
+        <div class="card-header">
+          <h3 class="card-title">
+            <i class="pi pi-wrench"></i>
+            Maintenance Logs
+          </h3>
+        </div>
+        <div class="card-content">
+          <div *ngIf="(equipmentData.repair_logs?.length ?? 0) > 0; else noLogs">
+            <div class="timeline">
+              <div *ngFor="let log of equipmentData.repair_logs" class="timeline-item">
+                <div class="timeline-badge" [ngClass]="'status-' + (log.repair_status || 'completed').toLowerCase()"></div>
+                <div class="timeline-content">
+                  <div class="timeline-date">{{ log.repair_date | date:'shortDate' }}</div>
+                  <h6 class="timeline-title">{{ log.repair_details }}</h6>
+                  <div class="timeline-status">
+                    <span class="status-badge" [ngClass]="'status-' + (log.repair_status || 'completed').toLowerCase()">
+                      {{ log.repair_status || 'Completed' }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <ng-template #noLogs>
+            <div class="empty-state">
+              <i class="pi pi-clipboard empty-icon"></i>
+              <p class="empty-text">No maintenance logs available</p>
+            </div>
+          </ng-template>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Panel - Equipment Information -->
+    <div class="right-panel">
+      <!-- Description Card -->
+      <div class="detail-card">
+        <div class="card-header">
+          <h3 class="card-title">
+            <i class="pi pi-align-left"></i>
+            Description
+          </h3>
+        </div>
+        <div class="card-content">
+          <span *ngIf="!editing['description']">
+          <p class="description-text" [class.text-muted]="!equipmentData.description">
+            {{ equipmentData.description || 'No description available for this equipment.' }}
+              <button class="action-btn-edit" (click)="startEdit('description')"><i class="pi pi-pencil"></i></button>
+            </p>
+          </span>
+          <span *ngIf="editing['description']">
+            <textarea [(ngModel)]="editedValues['description']" rows="3" class="form-control" style="width: 100%;"></textarea>
+            <button class="action-btn-save" (click)="saveEdit('description')"><i class="pi pi-check"></i></button>
+            <button class="action-btn-cancel" (click)="cancelEdit('description')"><i class="pi pi-times"></i></button>
+          </span>
+        </div>
+      </div>
+
+      <!-- Equipment Health Card -->
+      <div class="detail-card">
+        <div class="card-header">
+          <h3 class="card-title">
+            <i class="pi pi-heartbeat"></i>
+            Equipment Health
+          </h3>
+        </div>
+        <div class="card-content">
+          <div class="health-grid">
+            <div class="health-item">
+              <div class="health-label">Current Status</div>
+              <div class="health-value" [ngClass]="'status-' + (equipmentData.status || 'available').toLowerCase()">
+                {{ equipmentData.status || 'Available' }}
+              </div>
+            </div>
+            <div class="health-item">
+              <div class="health-label">Physical Condition</div>
+              <div class="health-value" [ngClass]="'condition-' + (equipmentData.condition || 'good').toLowerCase()">
+                <span *ngIf="!editing['condition']">{{ equipmentData.condition || 'Good' }} <button class="action-btn-edit" (click)="startEdit('condition')"><i class="pi pi-pencil"></i></button></span>
+                <span *ngIf="editing['condition']">
+                  <select [(ngModel)]="editedValues['condition']" class="form-control-sm">
+                    <option value="Excellent">Excellent</option>
+                    <option value="Good">Good</option>
+                    <option value="Fair">Fair</option>
+                    <option value="Poor">Poor</option>
+                    <option value="Critical">Critical</option>
+                  </select>
+                  <button class="action-btn-save" (click)="saveEdit('condition')"><i class="pi pi-check"></i></button>
+                  <button class="action-btn-cancel" (click)="cancelEdit('condition')"><i class="pi pi-times"></i></button>
+                </span>
+              </div>
+            </div>
+            <div class="health-item">
+              <div class="health-label">Damage Status</div>
+              <div class="health-value" [ngClass]="equipmentData.damaged ? 'text-danger' : 'text-success'">
+                <span *ngIf="!editing['damaged']">{{ equipmentData.damaged ? 'Damaged' : 'No Damage' }} <button class="action-btn-edit" (click)="startEdit('damaged')"><i class="pi pi-pencil"></i></button></span>
+                <span *ngIf="editing['damaged']">
+                  <select [(ngModel)]="editedValues['damaged']" class="form-control-sm">
+                    <option [ngValue]="false">No Damage</option>
+                    <option [ngValue]="true">Damaged</option>
+                  </select>
+                  <button class="action-btn-save" (click)="saveEdit('damaged')"><i class="pi pi-check"></i></button>
+                  <button class="action-btn-cancel" (click)="cancelEdit('damaged')"><i class="pi pi-times"></i></button>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Identification Card -->
+      <div class="detail-card" *ngIf="equipmentData.qr_code || equipmentData.barcode">
+        <div class="card-header">
+          <h3 class="card-title">
+            <i class="pi pi-qrcode"></i>
+            Identification
+          </h3>
+        </div>
+        <div class="card-content">
+          <div class="identification-grid">
+            <div class="identification-item" *ngIf="equipmentData.qr_code">
+              <div class="identification-header">
+                <i class="pi pi-qrcode"></i>
+                <span>QR Code</span>
+              </div>
+              <div class="identification-image-container">
+                <img [src]="equipmentData.qr_code" alt="QR Code" class="identification-image">
+              </div>
+              <button class="btn-primary" (click)="openQRModal(equipmentData.qr_code)">
+                <i class="pi pi-external-link"></i>
+                View Fullscreen
+              </button>
+            </div>
+            <div class="identification-item" *ngIf="equipmentData.barcode">
+              <div class="identification-header">
+                <i class="pi pi-barcode"></i>
+                <span>Barcode</span>
+              </div>
+              <div class="identification-image-container">
+                <img [src]="equipmentData.barcode" alt="Barcode" class="identification-image">
+              </div>
+              <button class="btn-primary" (click)="openBarcodeModal(equipmentData.barcode)">
+                <i class="pi pi-external-link"></i>
+                View Fullscreen
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Assignment History Card -->
+      <div class="detail-card">
+        <div class="card-header">
+          <div class="header-content">
+            <h3 class="card-title">
+              <i class="pi pi-exchange"></i>
+              Assignment History
+            </h3>
+            <span class="badge-pill">
+              {{ equipmentMovements.length }} Records
+            </span>
+          </div>
+        </div>
+        <div class="card-content">
+          <div class="table-container">
+            <table class="modern-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Type</th>
+                  <th>Assigned To</th>
+                  <th>Project</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let movement of equipmentMovements">
+                  <td>{{ movement.movement_date | date:'shortDate' }}</td>
+                  <td>
+                    <span class="status-badge" [ngClass]="'status-' + movement.movement_type.toLowerCase()">
+                      {{ movement.movement_type }}
+                    </span>
+                  </td>
+                  <td>{{ movement.borrower_name || 'N/A' }}</td>
+                  <td>{{ movement.project_name || 'N/A' }}</td>
+                  <td>
+                    <span class="status-badge" [ngClass]="'status-' + (movement.status || 'completed').toLowerCase()">
+                      {{ movement.status || 'Completed' }}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div *ngIf="equipmentMovements.length === 0" class="empty-state">
+            <i class="pi pi-box empty-icon"></i>
+            <p class="empty-text">No assignment records found</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- QR Code Modal -->
+<div class="modal-overlay" *ngIf="showQRModal" (click)="closeQRModal()">
+  <div class="modal-container" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title">QR Code</h3>
+      <button class="modal-close" (click)="closeQRModal()">
+        <i class="pi pi-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <img *ngIf="selectedQRCode" [src]="selectedQRCode" alt="QR Code" class="modal-image">
+    </div>
+  </div>
+</div>
+
+<!-- Barcode Modal -->
+<div class="modal-overlay" *ngIf="showBarcodeModal" (click)="closeBarcodeModal()">
+  <div class="modal-container" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title">Barcode</h3>
+      <button class="modal-close" (click)="closeBarcodeModal()">
+        <i class="pi pi-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <img *ngIf="selectedBarcode" [src]="selectedBarcode" alt="Barcode" class="modal-image">
+    </div>
+  </div>
+</div>
+
+<!-- Return Slip Modal -->
+<div class="modal-overlay" *ngIf="showReturnSlipModal" (click)="closeReturnSlipModal()">
+  <div class="modal-container modal-large" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title">Return Slip</h3>
+      <button class="modal-close" (click)="closeReturnSlipModal()">
+        <i class="pi pi-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <iframe *ngIf="returnSlipUrl" [attr.src]="returnSlipUrl" width="100%" height="500px"></iframe>
+    </div>
+  </div>
+</div>

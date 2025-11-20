@@ -1,0 +1,861 @@
+/* borrow-request-form.component.css - Original Layout with Dark Mode Support */
+
+/* CSS Variables for theming */
+:host {
+  --primary-color: #242770;
+  --primary-dark: #1e1f5c;
+  --primary-light: #f0f9ff;
+  --text-color: #1a1a1a;
+  --text-secondary: #64748b;
+  --bg-color: #FFFAFA;
+  --card-bg: white;
+  --border-color: #e2e8f0;
+  --hover-bg: #f8fafc;
+  --shadow-light: 0 1px 3px rgba(0, 0, 0, 0.05);
+  --shadow-medium: 0 4px 6px rgba(0, 0, 0, 0.1);
+
+  /* Dark mode variables */
+  --dark-bg: #0f172a;
+  --dark-surface: #1e293b;
+  --dark-surface-hover: #334155;
+  --dark-border: #334155;
+  --dark-text: #f1f5f9;
+  --dark-text-secondary: #94a3b8;
+  --dark-card-bg: #1e293b;
+  --dark-hover-bg: #334155;
+  --dark-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+}
+
+/* Dark mode styles */
+:host-context([data-theme="dark"]) {
+  --bg-color: var(--dark-bg);
+  --card-bg: var(--dark-surface);
+  --text-color: var(--dark-text);
+  --text-secondary: var(--dark-text-secondary);
+  --border-color: var(--dark-border);
+  --hover-bg: var(--dark-surface-hover);
+  --shadow-light: var(--dark-shadow);
+  --shadow-medium: var(--dark-shadow);
+}
+
+/* Date Picker Fixes - Ensure date picker modal displays properly */
+.form-group input[type="date"] {
+  position: relative;
+  z-index: 1;
+  cursor: pointer;
+}
+
+.form-group input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  z-index: 2;
+  position: relative;
+}
+
+/* Ensure date picker modal appears above other elements */
+.form-group input[type="date"]:focus {
+  z-index: 10000;
+}
+
+/* Global date picker modal styles */
+input[type="date"]::-webkit-datetime-edit {
+  cursor: pointer;
+}
+
+input[type="date"]::-webkit-datetime-edit-fields-wrapper {
+  cursor: pointer;
+}
+
+input[type="date"]::-webkit-datetime-edit-text {
+  cursor: pointer;
+}
+
+input[type="date"]::-webkit-datetime-edit-month-field,
+input[type="date"]::-webkit-datetime-edit-day-field,
+input[type="date"]::-webkit-datetime-edit-year-field {
+  cursor: pointer;
+}
+
+/* Ensure the date picker dropdown appears above everything */
+.form-group input[type="date"]:focus + *,
+.form-group input[type="date"]:focus ~ * {
+  z-index: 10001;
+}
+
+/* Base Styles */
+:host {
+  display: block;
+  min-height: 100vh;
+  background-color: var(--bg-color);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--text-color);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Main Container - Original Layout */
+.borrow-form-container {
+  margin-left: 240px; /* Default expanded state */
+  padding: 1.5rem;
+  transition: margin-left 0.3s ease;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-top: 50px; /* Space for fixed header */
+  background-color: var(--bg-color);
+  min-height: 100vh;
+}
+
+/* Add styles for collapsed state */
+.borrow-form-container.sidebar-collapsed {
+  margin-left: 72px; /* Collapsed width */
+}
+
+@media (max-width: 768px) {
+  .borrow-form-container,
+  .borrow-form-container.sidebar-collapsed {
+    margin-left: 0;
+    padding: 0.5rem;
+    margin-top: 48px;
+  }
+}
+
+/* Form Content Wrapper */
+.form-content-wrapper {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* Page Header */
+.page-header {
+  margin-bottom: 2rem;
+  padding: 1.5rem;
+  background: var(--card-bg);
+  border-radius: 12px;
+  box-shadow: var(--shadow-light);
+  border: 1px solid var(--border-color);
+}
+
+.header-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.header-text {
+  flex-grow: 1;
+}
+
+.page-title {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--text-color);
+  margin: 0 0 0.5rem 0;
+  letter-spacing: -0.02em;
+}
+
+.page-subtitle {
+  font-size: 1rem;
+  color: var(--text-secondary);
+  margin: 0;
+  font-weight: 500;
+}
+
+/* Equipment Container */
+.equipment-container {
+  margin-bottom: 2rem;
+  padding: 1.5rem;
+  background: var(--card-bg);
+  border-radius: 12px;
+  box-shadow: var(--shadow-light);
+  border: 1px solid var(--border-color);
+}
+
+.equipment-container h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-color);
+  margin: 0 0 1rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.equipment-container h3::before {
+  content: "\f466"; /* Font Awesome boxes icon */
+  font-family: "Font Awesome 5 Free";
+  font-weight: 900;
+  color: #66BBDE;
+  font-size: 1rem;
+}
+
+/* Borrowed Items Grid */
+.borrowed-items-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.borrowed-item-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--hover-bg);
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.borrowed-item-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-medium);
+  background: var(--hover-bg);
+}
+
+/* Equipment Image */
+.borrowed-equipment-image {
+  width: 60px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--card-bg);
+}
+
+/* Item Details */
+.borrowed-item-details {
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.borrowed-equipment-name {
+  font-weight: 600;
+  color: var(--text-color);
+  margin: 0 0 0.25rem 0;
+  font-size: 0.9rem;
+}
+
+.borrowed-equipment-brand,
+.borrowed-equipment-model {
+  color: var(--text-secondary);
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+/* Remove Button */
+.remove-borrowed-item-btn {
+  background: #fee2e2;
+  color: #dc2626;
+  border: none;
+  border-radius: 6px;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+:host-context([data-theme="dark"]) .remove-borrowed-item-btn {
+  background: #7f1d1d;
+  color: #fca5a5;
+}
+
+.remove-borrowed-item-btn:hover {
+  background: #fecaca;
+  color: #b91c1c;
+  transform: scale(1.05);
+}
+
+:host-context([data-theme="dark"]) .remove-borrowed-item-btn:hover {
+  background: #991b1b;
+  color: #f87171;
+}
+
+/* Main Form */
+.supplier-form {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+/* Form Sections */
+.form-section {
+  padding: 1.5rem;
+  background: var(--card-bg);
+  border-radius: 12px;
+  box-shadow: var(--shadow-light);
+  border: 1px solid var(--border-color);
+}
+
+/* Borrower Details */
+.borrower-details {
+  margin-bottom: 1.5rem;
+}
+
+.borrower-details h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-color);
+  margin: 0 0 1.5rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.borrower-details h3::before {
+  content: "\f007"; /* Font Awesome user icon */
+  font-family: "Font Awesome 5 Free";
+  font-weight: 900;
+  color: #66BBDE;
+  font-size: 1rem;
+}
+
+/* Equipment Selection */
+.equipment-selection {
+  margin-bottom: 1.5rem;
+}
+
+.equipment-selection h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-color);
+  margin: 0 0 1.5rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.equipment-selection h3::before {
+  content: "\f466"; /* Font Awesome boxes icon */
+  font-family: "Font Awesome 5 Free";
+  font-weight: 900;
+  color: #66BBDE;
+  font-size: 1rem;
+}
+
+/* Form Groups */
+.form-group {
+  margin-bottom: 1.5rem;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+  color: var(--text-color);
+  font-size: 0.9rem;
+}
+
+.form-group input,
+.form-group textarea {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background-color: var(--card-bg);
+  color: var(--text-color);
+  font-size: 0.9rem;
+  transition: all 0.2s ease;
+  box-sizing: border-box;
+}
+
+.form-group input:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: #66BBDE;
+  box-shadow: 0 0 0 3px rgba(102, 187, 222, 0.1);
+  background-color: var(--card-bg);
+}
+
+.form-group input[readonly] {
+  background-color: var(--hover-bg);
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+
+.form-group textarea {
+  resize: vertical;
+  min-height: 100px;
+  font-family: inherit;
+}
+
+/* Form Controls */
+.form-control {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background-color: var(--card-bg);
+  color: var(--text-color);
+  font-size: 0.9rem;
+  transition: all 0.2s ease;
+  box-sizing: border-box;
+}
+
+.form-control:focus {
+  outline: none;
+  border-color: #66BBDE;
+  box-shadow: 0 0 0 3px rgba(102, 187, 222, 0.1);
+}
+
+.form-control.ng-valid.ng-touched {
+  border-color: #10b981;
+}
+
+.form-control.ng-invalid.ng-touched,
+.form-control.invalid {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+}
+
+/* Error Messages */
+.error-message {
+  color: #ef4444;
+  font-size: 0.8rem;
+  margin-top: 0.25rem;
+  font-weight: 500;
+}
+
+:host-context([data-theme="dark"]) .error-message {
+  color: #f87171;
+}
+
+/* Card */
+.card {
+  background: var(--card-bg);
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+}
+
+/* Scrollable Table */
+.scrollable-table {
+  overflow-x: auto;
+}
+
+/* Equipment Table */
+.equipment-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.equipment-table thead {
+  background: var(--hover-bg);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.equipment-table th {
+  padding: 1rem;
+  text-align: left;
+  font-weight: 600;
+  color: var(--text-color);
+  font-size: 0.9rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.equipment-table td {
+  padding: 1rem;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-color);
+}
+
+.equipment-table tbody tr {
+  transition: all 0.2s ease;
+}
+
+.equipment-table tbody tr:hover {
+  background: var(--hover-bg);
+}
+
+.equipment-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Equipment Info */
+.equipment-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.equipment-name {
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.equipment-details {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+/* Quantity Badge */
+.quantity-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 1rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.quantity-badge.available {
+  background: #dcfce7;
+  color: #166534;
+}
+
+:host-context([data-theme="dark"]) .quantity-badge.available {
+  background: #14532d;
+  color: #86efac;
+}
+
+.quantity-badge.low {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+:host-context([data-theme="dark"]) .quantity-badge.low {
+  background: #78350f;
+  color: #fbbf24;
+}
+
+/* Status Badge */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 1rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.status-badge.available {
+  background: #dcfce7;
+  color: #166534;
+}
+
+:host-context([data-theme="dark"]) .status-badge.available {
+  background: #14532d;
+  color: #86efac;
+}
+
+.status-badge.unavailable {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+:host-context([data-theme="dark"]) .status-badge.unavailable {
+  background: #7f1d1d;
+  color: #fca5a5;
+}
+
+.status-badge i {
+  font-size: 0.75rem;
+}
+
+/* Low Stock */
+.low-stock {
+  opacity: 0.6;
+}
+
+.disabled-row {
+  cursor: not-allowed;
+}
+
+/* Submit Group */
+.submit-group {
+  display: flex;
+  justify-content: center;
+  padding: 1.5rem;
+  background: var(--card-bg);
+  border-radius: 12px;
+  box-shadow: var(--shadow-light);
+  border: 1px solid var(--border-color);
+}
+
+/* Submit Button */
+.submit-button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 2rem;
+  background: linear-gradient(135deg, #66BBDE 0%, #4FA8D1 100%);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: var(--shadow-light);
+}
+
+.submit-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-medium);
+  background: linear-gradient(135deg, #4FA8D1 0%, #3B95C4 100%);
+}
+
+.submit-button:active {
+  transform: translateY(0);
+}
+
+.submit-button:disabled {
+  background: var(--text-secondary);
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+  opacity: 0.6;
+}
+
+/* Responsive Design */
+@media (max-width: 1200px) {
+  .supplier-form {
+    gap: 1.5rem;
+  }
+
+  .submit-group {
+    padding: 1rem;
+  }
+
+  .submit-button {
+    padding: 0.875rem 1.5rem;
+    font-size: 0.9rem;
+  }
+
+  .borrower-details {
+    margin-bottom: 1rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .borrow-form-container {
+    margin-left: 0;
+    padding: 0.5rem;
+  }
+
+  .form-section {
+    padding: 1rem;
+  }
+
+  .borrowed-items-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .scrollable-table {
+    font-size: 0.9rem;
+  }
+
+  .equipment-table th,
+  .equipment-table td {
+    padding: 0.75rem;
+  }
+
+  .borrowed-equipment-image {
+    width: 50px;
+    height: 50px;
+  }
+
+  .submit-button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 576px) {
+  .borrow-form-container {
+    padding: 0.25rem;
+  }
+
+  .form-group input,
+  .form-group textarea {
+    padding: 0.625rem;
+  }
+
+  .equipment-table {
+    font-size: 0.85rem;
+  }
+
+  .equipment-table th,
+  .equipment-table td {
+    padding: 0.5rem;
+  }
+}
+
+/* Dark mode specific overrides */
+:host-context([data-theme="dark"]) .form-group input::placeholder,
+:host-context([data-theme="dark"]) .form-group textarea::placeholder {
+  color: var(--dark-text-secondary);
+}
+
+:host-context([data-theme="dark"]) .equipment-table thead {
+  background: var(--dark-surface-hover);
+}
+
+:host-context([data-theme="dark"]) .equipment-table tbody tr:hover {
+  background: var(--dark-surface-hover);
+}
+
+:host-context([data-theme="dark"]) .borrowed-item-card {
+  background: var(--dark-surface-hover);
+}
+
+:host-context([data-theme="dark"]) .borrowed-item-card:hover {
+  background: var(--dark-surface-hover);
+}
+
+/* Smooth transitions for theme switching */
+* {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* Additional Date Picker Fixes for Cross-Browser Compatibility */
+.form-group input[type="date"],
+.form-group .date-input {
+  /* Ensure proper display */
+  display: block;
+  width: 100%;
+  min-height: 44px; /* Minimum touch target size */
+  padding: 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background-color: var(--card-bg);
+  color: var(--text-color);
+  font-size: 0.9rem;
+  font-family: inherit;
+  line-height: 1.5;
+  transition: all 0.2s ease;
+  box-sizing: border-box;
+  cursor: pointer;
+  position: relative;
+  z-index: 1;
+}
+
+/* Specific styles for date-input class */
+.date-input {
+  position: relative;
+  z-index: 1;
+  cursor: pointer;
+  user-select: none;
+}
+
+.date-input:focus {
+  z-index: 99999 !important;
+  position: relative;
+  outline: none;
+  border-color: #66BBDE;
+  box-shadow: 0 0 0 3px rgba(102, 187, 222, 0.1);
+}
+
+/* Firefox specific date picker styles */
+.form-group input[type="date"]::-moz-calendar-picker-indicator,
+.date-input::-moz-calendar-picker-indicator {
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  width: 20px;
+  height: 20px;
+}
+
+/* Webkit browsers (Chrome, Safari, Edge) */
+.form-group input[type="date"]::-webkit-calendar-picker-indicator,
+.date-input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  width: 20px;
+  height: 20px;
+  filter: invert(0.5);
+}
+
+/* Dark mode calendar picker indicator */
+:host-context([data-theme="dark"]) .form-group input[type="date"]::-webkit-calendar-picker-indicator,
+:host-context([data-theme="dark"]) .date-input::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}
+
+:host-context([data-theme="dark"]) .form-group input[type="date"]::-moz-calendar-picker-indicator,
+:host-context([data-theme="dark"]) .date-input::-moz-calendar-picker-indicator {
+  filter: invert(1);
+}
+
+/* Remove any potential overflow hidden that might hide the date picker */
+.borrow-form-container,
+.form-content-wrapper,
+.form-section,
+.form-group {
+  overflow: visible !important;
+}
+
+/* Ensure the date input container doesn't clip the picker */
+.form-group {
+  position: relative;
+  overflow: visible;
+}
+
+/* Debug styles - uncomment if needed for troubleshooting */
+/*
+.form-group input[type="date"] {
+  border: 2px solid red !important;
+  background: yellow !important;
+}
+*/
+
+.date-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+/* Calendar icon for date input (always visible) */
+.date-input-wrapper input[type="date"] {
+  width: 100%;
+  padding-right: 2.2em;
+  background: url('data:image/svg+xml;utf8,<svg fill="%2364748b" height="20" viewBox="0 0 24 24" width="20" xmlns="http://www.w3.org/2000/svg"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11zm0-13H5V6h14v1z"/></svg>') no-repeat right 12px center/20px 20px;
+  background-color: inherit;
+  box-sizing: border-box;
+}
+
+/* Remove the <i> icon from the HTML if using this background method */
+.modal-loading-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(30, 41, 59, 0.45);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.modal-loading-spinner {
+  background: #fff;
+  padding: 32px 48px;
+  border-radius: 16px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  font-size: 20px;
+  color: #3b82f6;
+}
+.modal-loading-spinner i {
+  font-size: 48px;
+  color: #3b82f6;
+}
+:host-context([data-theme="dark"]) .modal-loading-spinner {
+  background: #232b3b;
+  color: #60a5fa;
+}
+:host-context([data-theme="dark"]) .modal-loading-spinner i {
+  color: #60a5fa;
+}

@@ -1,0 +1,352 @@
+<app-sidebar (collapsedChange)="isSidebarCollapsed = $event" (themeChange)="onSidebarThemeChange($event)"></app-sidebar>
+<app-breadcrumb [sidebarCollapsed]="isSidebarCollapsed"></app-breadcrumb>
+
+<!-- Loader Overlay -->
+<div class="loading-overlay" *ngIf="isLoading">
+  <div class="loading-content">
+    <div class="logo-loader">
+      <div class="logo-glow"></div>
+      <img src="/images/quanby.png" alt="Quanby Logo">
+    </div>
+    <h3>Loading Parts Picker...</h3>
+  </div>
+</div>
+
+<div class="equipment-container" [class.sidebar-collapsed]="isSidebarCollapsed">
+  <!-- Page Header -->
+  <div class="search-container">
+    <div class="search-header">
+      <h2 class="search-title">Parts Picker</h2>
+      <p class="search-subtitle">Find and select equipment for your projects</p>
+    </div>
+
+    <div class="search-controls">
+      <!-- Search Mode Toggle -->
+      <div class="search-mode-toggle">
+        <div class="toggle-container">
+          <button
+            class="toggle-option"
+            [class.active]="searchMode === 'text'"
+            (click)="toggleSearchMode('text')">
+            <i class="pi pi-search"></i>
+            <span>Text Search</span>
+          </button>
+          <button
+            class="toggle-option"
+            [class.active]="searchMode === 'semantic'"
+            (click)="toggleSearchMode('semantic')">
+            <i class="pi pi-brain"></i>
+            <span>AI Search</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Search Input -->
+      <div class="search-input-container">
+        <i class="pi pi-search search-icon"></i>
+        <input
+          type="text"
+          [(ngModel)]="searchQuery"
+          (input)="onSearch()"
+          [placeholder]="searchMode === 'text' ? 'Search by model, brand, or supplier...' : 'Describe what you need in natural language...'"
+          class="search-input"
+        />
+        <button
+          *ngIf="searchQuery"
+          class="clear-search"
+          (click)="searchQuery = ''; onSearch()">
+          <i class="pi pi-times"></i>
+        </button>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="search-actions">
+        <button class="btn-secondary" (click)="navigateToSavedEquipment()">
+          <i class="pi pi-folder-open"></i>
+          <span>Saved</span>
+        </button>
+        <button class="btn-secondary" (click)="fetchEquipmentData()" title="Refresh Parts List">
+          <i class="pi pi-refresh"></i>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Test Buttons (Hidden in production) -->
+  <div class="test-buttons" *ngIf="isTesting">
+    <button (click)="searchQuery = 'bearing'; runSemanticSearch()">Test Bearing</button>
+    <button (click)="searchQuery = 'hydraulic'; runSemanticSearch()">Test Hydraulic</button>
+    <button (click)="searchQuery = 'electric'; runSemanticSearch()">Test Electric</button>
+  </div>
+
+  <!-- Category Filter -->
+  <div class="category-filter" *ngIf="categories.length > 1">
+    <div class="category-scroll">
+      <button
+        *ngFor="let category of categories"
+        (click)="onCategorySelect(category.name)"
+        [class.active]="selectedCategory === category.name"
+        class="category-btn">
+        <span class="category-name">{{ category.name }}</span>
+        <span class="category-count">({{ category.count }})</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Search Results -->
+  <div class="results-container">
+    <!-- Instructional Text -->
+    <div class="drag-instructions">
+      <i class="pi pi-info-circle"></i>
+      You can <b>press the Add button</b> or <b>drag</b> a part card to the <b>View Selected</b> area below.
+    </div>
+    <!-- Unified Search Results: Show paginated products for both modes -->
+    <div *ngIf="paginatedProducts.length > 0" class="parts-grid">
+      <div *ngFor="let product of paginatedProducts" class="modern-card shadcn-card"
+        draggable="true"
+        (dragstart)="onDragStart($event, product)"
+        (dragend)="onDragEnd($event)"
+      >
+        <div class="card-image-section shadcn-card-image">
+          <img [src]="product.image" alt="{{ product.name }}" class="product-image shadcn-card-img"/>
+          <span class="stock-badge">In Stock</span>
+        </div>
+        <span *ngIf="product.is_package" class="package-badge">
+          <i class="fas fa-boxes"></i>
+          PACKAGE{{ product.package_category && product.package_category.toLowerCase() !== 'package' ? ' ' + product.package_category.toUpperCase() : '' }}
+        </span>
+        <div class="card-content shadcn-card-content">
+          <div class="card-header">
+            <h3 class="product-name shadcn-card-title">{{ product.name }}</h3>
+            <div class="product-meta shadcn-card-meta">
+              <ng-container *ngIf="product.is_package && (['combo deal','complete set','bundle'].includes((product.package_category || '').toLowerCase())); else showModelBrand">
+                <span class="product-model">{{ product.package_category }}</span>
+              </ng-container>
+              <ng-template #showModelBrand>
+                <span class="product-model">{{ product.model }}</span>
+                <span class="product-brand">{{ product.brand }}</span>
+              </ng-template>
+            </div>
+          </div>
+          <div class="product-details shadcn-card-details">
+            <div class="price-section">
+              <span class="price-label">Price</span>
+              <span class="price-value">{{ product.price | currency: 'PHP' }}</span>
+            </div>
+            <div class="supplier-section">
+              <span class="supplier-label">Supplier</span>
+              <span class="supplier-value">{{ product.supplier }}</span>
+            </div>
+          </div>
+          <div class="card-actions shadcn-card-actions">
+            <div class="quantity-control">
+              <label class="quantity-label" for="qty-{{product.id}}">Qty</label>
+              <input
+                id="qty-{{product.id}}"
+                type="number"
+                [(ngModel)]="product.quantity"
+                min="1"
+                class="quantity-input shadcn-qty-input"
+                placeholder="1"
+              />
+            </div>
+            <button
+              #addBtnRef
+              class="action-button shadcn-add-btn"
+              [class.selected]="isSelected(product)"
+              (click)="toggleProductSelection(product)"
+              [attr.aria-pressed]="isSelected(product)"
+              [attr.aria-label]="isSelected(product) ? 'Remove from selection' : 'Add to selection'">
+              <i [class]="isSelected(product) ? 'pi pi-minus' : 'pi pi-plus'"></i>
+              <span>{{ isSelected(product) ? 'Remove' : 'Add' }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="paginatedProducts.length === 0" class="empty-state">
+      <div class="empty-icon">
+        <i class="pi pi-search"></i>
+      </div>
+      <h3>No results found</h3>
+      <p>Try adjusting your search terms or browse by category</p>
+    </div>
+  </div>
+
+  <!-- Custom Paginator -->
+  <div class="custom-paginator" *ngIf="totalRecords > rows">
+    <span class="paginator-label">
+      Items per page:
+      <select [ngModel]="rows" (change)="onCustomPageSizeChange($event)">
+        <option *ngFor="let size of [10, 20, 50]" [value]="size">{{ size }}</option>
+      </select>
+    </span>
+    <span class="paginator-range">
+      {{ getPageStart() }} – {{ getPageEnd() }} of {{ totalRecords }}
+    </span>
+    <button class="paginator-btn" [disabled]="pageIndex === 0" (click)="goToPage(0)">
+      &#171;
+    </button>
+    <button class="paginator-btn" [disabled]="pageIndex === 0" (click)="goToPage(pageIndex - 1)">
+      &#8249;
+    </button>
+    <button class="paginator-btn" [disabled]="(pageIndex + 1) * rows >= totalRecords" (click)="goToPage(pageIndex + 1)">
+      &#8250;
+    </button>
+    <button class="paginator-btn" [disabled]="(pageIndex + 1) * rows >= totalRecords" (click)="goToPage(lastPage)">
+      &#187;
+    </button>
+  </div>
+
+  <!-- Total Price Bar -->
+  <div class="total-bar">
+    <div class="total-info">
+      <span class="total-label">Total Price:</span>
+      <span class="total-price">{{ getTotalPrice() | currency: 'PHP' }}</span>
+    </div>
+    <button class="view-selected-button" #viewSelectedBtnRef (click)="openModal()" [disabled]="selectedProducts.length === 0"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+      [class.drop-hover]="isDropHover"
+    >
+      <i class="pi pi-list"></i>
+      <span>View Selected ({{ selectedProducts.length }})</span>
+    </button>
+  </div>
+
+  <!-- Modal for Selected Equipment -->
+  <div class="modal-overlay" *ngIf="showModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Selected Equipment</h2>
+        <button class="modal-close-button" (click)="closeModal()">
+          <i class="pi pi-times"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Display message if no items are selected -->
+        <div *ngIf="selectedProducts.length === 0" class="empty-message">
+          <i class="pi pi-info-circle"></i> No items selected yet
+        </div>
+
+        <!-- List Selected Items -->
+        <div *ngFor="let product of selectedProducts" class="modal-item">
+          <div class="modal-item-content">
+            <span class="modal-item-name">{{ product.name }}</span>
+            <span class="modal-item-details">
+              Qty: {{ product.quantity }} × {{ product.price | currency: 'PHP' }}
+            </span>
+            <span class="modal-item-total">
+              {{ (product.quantity * product.price) | currency: 'PHP' }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Total Price in Modal -->
+        <div class="modal-total">
+          <strong>Total: <span class="total-price">{{ getTotalPrice() | currency: 'PHP' }}</span></strong>
+        </div>
+      </div>
+
+      <div class="modal-buttons">
+        <!-- Save Button (Disabled if no selected items) -->
+        <button
+          class="save-button"
+          (click)="openTitleModal()"
+          [disabled]="selectedProducts.length === 0"
+        >
+          <i class="pi pi-save"></i> Save
+        </button>
+
+        <!-- Export to PDF Button (Disabled if no selected items) -->
+        <button
+          class="export-button"
+          (click)="exportToPDF()"
+          [disabled]="selectedProducts.length === 0"
+        >
+          <i class="pi pi-file-pdf"></i> Export to PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Second Modal for Title Input -->
+  <div class="modal-overlay" *ngIf="showTitleModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Save Equipment List</h2>
+        <button class="modal-close-button" (click)="closeTitleModal()">
+          <i class="pi pi-times"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <input
+          type="text"
+          [(ngModel)]="equipmentTitle"
+          placeholder="Enter title for saved equipment"
+          class="title-input"
+        />
+      </div>
+
+      <div class="modal-buttons">
+        <button class="save-button" (click)="saveSelectedEquipment()">
+          <i class="pi pi-check"></i> Confirm Save
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add this near your table or in the modal -->
+  <div *ngIf="compatibilityIssues.length" class="compatibility-alert">
+    <h3>⚠️ Compatibility Issues</h3>
+    <ul>
+      <li *ngFor="let issue of compatibilityIssues">{{ issue }}</li>
+    </ul>
+  </div>
+
+  <!-- Add compatibility check button -->
+  <button
+    class="compatibility-button"
+    (click)="checkCompatibility()"
+    [disabled]="selectedProducts.length < 2 || isCheckingCompatibility">
+    <i class="pi pi-check-circle"></i>
+    {{ isCheckingCompatibility ? 'Checking...' : 'Check Compatibility' }}
+  </button>
+
+  <!-- Update your product rows to show compatibility -->
+  <ng-template pTemplate="body" let-product>
+    <tr [class.compatible]="product.compatible">
+      <!-- ... existing cells ... -->
+      <td *ngIf="product.compatible" class="compatibility-badge">
+        <span class="compatible-tag">✓ Compatible</span>
+      </td>
+    </tr>
+    <!-- Suggestions Panel -->
+    <div *ngIf="showSuggestionsPanel" class="suggestions-panel">
+      <h3>🔍 Smart Suggestions</h3>
+
+      <div *ngFor="let group of suggestedParts" class="suggestion-group">
+        <h4>{{ group.category }}</h4>
+        <div class="suggestion-cards">
+          <div
+            *ngFor="let part of group.parts"
+            class="suggestion-card"
+            (click)="addSuggestion(part)"
+          >
+            <img [src]="part.image || '/assets/no-image.png'" alt="{{ part.name }}" />
+            <p><strong>{{ part.name }}</strong></p>
+            <p>{{ part.model }}</p>
+            <p class="price">{{ part.supplier_cost | currency: 'PHP' }}</p>
+            <button class="suggestion-add">+ Add</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-template>
+</div>

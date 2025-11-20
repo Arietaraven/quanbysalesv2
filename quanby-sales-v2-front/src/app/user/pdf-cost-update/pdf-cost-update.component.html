@@ -1,0 +1,738 @@
+<!-- Loading Overlay -->
+<div class="loading-overlay" *ngIf="isProcessing || isUploading || isApplying">
+  <div class="loading-content">
+    <div class="logo-loader">
+      <div class="logo-glow"></div>
+      <img src="/images/quanby.png" alt="Quanby Logo">
+    </div>
+    <h3>
+      <span *ngIf="isUploading">Uploading PDF...</span>
+      <span *ngIf="isProcessing && !isUploading">Processing PDF...</span>
+      <span *ngIf="isApplying">Applying Updates...</span>
+    </h3>
+    <div class="loading-dots">
+      <div class="loading-dot"></div>
+      <div class="loading-dot"></div>
+      <div class="loading-dot"></div>
+    </div>
+    <div class="loading-progress">
+      <div class="loading-progress-bar"></div>
+    </div>
+  </div>
+</div>
+
+<div class="pdf-cost-update-container">
+  <app-sidebar (collapsedChange)="onSidebarCollapsed($event)"></app-sidebar>
+  <app-breadcrumb [sidebarCollapsed]="isCollapsed"></app-breadcrumb>
+  
+  <div class="main-content" [class.sidebar-collapsed]="isCollapsed">
+    <div class="content-wrapper">
+      <!-- Page Header -->
+      <div class="page-header">
+        <div class="header-content">
+          <div class="header-text">
+            <h1 class="page-title">
+              <i class="pi pi-upload"></i>
+              Cost Management
+            </h1>
+            <p class="page-subtitle">
+              Update equipment costs via PDF upload or manual bulk editing
+            </p>
+          </div>
+          <div class="mode-toggle">
+            <button 
+              class="mode-button"
+              [class.active]="!isManualMode"
+              (click)="toggleMode()">
+              <i class="pi pi-file-pdf"></i>
+              <span>PDF Import</span>
+            </button>
+            <button 
+              class="mode-button"
+              [class.active]="isManualMode"
+              (click)="toggleMode()">
+              <i class="pi pi-edit"></i>
+              <span>Manual Update</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- File Upload Section -->
+      <div *ngIf="!isManualMode" class="upload-section">
+        <div class="upload-card">
+          <div class="upload-header">
+            <div class="upload-title">
+              <i class="pi pi-cloud-upload"></i>
+              <h3>Import Price List</h3>
+            </div>
+            <p class="upload-subtitle">Upload PDF containing equipment pricing data</p>
+          </div>
+          
+          <div class="upload-area" [class.dragover]="false">
+            <input 
+              type="file" 
+              id="pdfFile" 
+              accept=".pdf" 
+              (change)="onFileSelected($event)"
+              style="display: none;">
+            
+            <div class="upload-content" (click)="triggerFileInput()">
+              <div class="upload-icon">
+                <i class="pi pi-file-pdf"></i>
+              </div>
+              <div class="upload-text">
+                <h4>Select PDF File</h4>
+                <p>Drag and drop or click to browse</p>
+                <span class="file-info">Max 10MB</span>
+              </div>
+            </div>
+            
+            <div *ngIf="selectedFile" class="file-selected">
+              <i class="pi pi-file"></i>
+              <span class="file-name">{{ selectedFile.name }}</span>
+              <span class="file-size">({{ (selectedFile.size / 1024 / 1024).toFixed(2) }} MB)</span>
+            </div>
+          </div>
+          
+          <div class="upload-actions">
+            <button 
+              class="primary-button"
+              (click)="uploadAndProcess()"
+              [disabled]="!selectedFile || isUploading">
+              <div class="button-content">
+                <div *ngIf="isUploading" class="loading-spinner"></div>
+                <i *ngIf="!isUploading" class="pi pi-play"></i>
+                <span>{{ isUploading ? 'Processing...' : 'Process' }}</span>
+              </div>
+            </button>
+            
+            <button 
+              class="secondary-button"
+              (click)="resetForm()"
+              [disabled]="isUploading">
+              <i class="pi pi-refresh"></i>
+              <span>Clear</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Manual Update Section - Modern Design -->
+      <div *ngIf="isManualMode" class="manual-update-section">
+        <!-- Header Card -->
+        <div class="modern-header-card">
+          <div class="modern-header-content">
+            <div class="modern-header-text">
+              <div class="modern-header-title">
+                <i class="pi pi-edit"></i>
+                <h2>Manual Cost Management</h2>
+              </div>
+              <p class="modern-header-subtitle">
+                Update supplier costs for equipment in bulk with precision and control
+              </p>
+            </div>
+            
+            <div class="modern-header-actions">
+              <button 
+                class="modern-button modern-button-primary"
+                (click)="loadAllEquipment()"
+                [disabled]="isLoadingEquipment">
+                <div class="modern-button-content">
+                  <div *ngIf="isLoadingEquipment" class="modern-spinner"></div>
+                  <i *ngIf="!isLoadingEquipment" class="pi pi-refresh"></i>
+                  <span>{{ isLoadingEquipment ? 'Loading Equipment...' : 'Load Equipment' }}</span>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Equipment Management -->
+        <div *ngIf="allEquipment.length > 0" class="modern-equipment-section">
+          <!-- Advanced Filters -->
+          <div class="modern-filters-card">
+            <div class="modern-filters-header">
+              <h3 class="modern-filters-title">
+                <i class="pi pi-filter"></i>
+                Filter & Search
+              </h3>
+              <button class="modern-clear-filters" (click)="clearFilters()">
+                <i class="pi pi-refresh"></i>
+                <span>Clear All</span>
+              </button>
+            </div>
+            
+            <div class="modern-filters-content">
+              <!-- Search Bar -->
+              <div class="modern-search-container">
+                <div class="modern-search-wrapper">
+                  <i class="pi pi-search modern-search-icon"></i>
+                  <input
+                    type="text"
+                    [(ngModel)]="searchQuery"
+                    placeholder="Search by name, brand, model, or category..."
+                    class="modern-search-input"
+                    (input)="onSearchChange()"
+                  />
+                </div>
+              </div>
+
+              <!-- Filter Grid -->
+              <div class="modern-filter-grid">
+                <div class="modern-filter-item">
+                  <label class="modern-filter-label">Category</label>
+                  <select [(ngModel)]="selectedCategory" (change)="onCategoryChange()" class="modern-select">
+                    <option value="">All Categories</option>
+                    <option *ngFor="let category of availableCategories" [value]="category">
+                      {{ category }}
+                    </option>
+                  </select>
+                </div>
+
+                <div class="modern-filter-item">
+                  <label class="modern-filter-label">Brand</label>
+                  <input
+                    type="text"
+                    [(ngModel)]="selectedBrand"
+                    placeholder="Filter by brand..."
+                    class="modern-input"
+                    (input)="onBrandChange()"
+                  />
+                </div>
+
+                
+              </div>
+
+              <!-- Filter Stats -->
+              <div class="modern-filter-stats">
+                <div class="modern-stat-item">
+                  <i class="pi pi-box"></i>
+                  <span>{{ getFilteredCount() }} of {{ allEquipment.length }} items</span>
+                </div>
+                <div class="modern-stat-item" *ngIf="getChangedCount() > 0">
+                  <i class="pi pi-edit"></i>
+                  <span>{{ getChangedCount() }} modified</span>
+                </div>
+                <div class="modern-stat-item">
+                  <i class="pi pi-check-circle"></i>
+                  <span>{{ selectedEquipment.length }} selected</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Equipment Table -->
+          <div class="modern-table-card">
+            <div class="modern-table-header">
+              <div class="modern-table-title">
+                <h3>Equipment List</h3>
+                <p>Select items and update their supplier costs</p>
+              </div>
+              
+              <div class="modern-table-actions">
+                <button 
+                  class="modern-button modern-button-secondary"
+                  (click)="toggleSelectAllManual()"
+                  [disabled]="filteredEquipment.length === 0">
+                  <i class="pi" [class.pi-check-square]="!isAllSelected()" [class.pi-square]="isAllSelected()"></i>
+                  <span>{{ isAllSelected() ? 'Deselect All' : 'Select All' }}</span>
+                </button>
+                
+                <button 
+                  class="modern-button modern-button-primary"
+                  (click)="previewManualUpdates()"
+                  [disabled]="selectedEquipment.length === 0">
+                  <i class="pi pi-eye"></i>
+                  <span>Preview Changes ({{ selectedEquipment.length }})</span>
+                </button>
+              </div>
+            </div>
+            
+            <div class="modern-table-container">
+              <table class="modern-table">
+                <thead class="modern-table-head">
+                  <tr>
+                                         <th class="modern-table-th modern-table-th-checkbox">
+                       <div class="modern-checkbox-wrapper">
+                         <input 
+                           type="checkbox" 
+                           class="modern-checkbox-input"
+                           (change)="onSelectAllManualChange($event)"
+                           [checked]="selectedEquipment.length === filteredEquipment.length && filteredEquipment.length > 0"
+                           [indeterminate]="selectedEquipment.length > 0 && selectedEquipment.length < filteredEquipment.length">
+                         <div class="modern-checkbox-indicator"></div>
+                       </div>
+                     </th>
+                    <th class="modern-table-th modern-table-th-equipment">
+                      <button class="modern-sort-button" (click)="onSortChange('name')">
+                        <span>Product</span>
+                        <!-- <div class="modern-sort-indicator">
+                          <i class="pi pi-sort" *ngIf="sortBy !== 'name'"></i>
+                          <i class="pi pi-sort-up" *ngIf="sortBy === 'name' && sortOrder === 'asc'"></i>
+                          <i class="pi pi-sort-down" *ngIf="sortBy === 'name' && sortOrder === 'desc'"></i>
+                        </div> -->
+                      </button>
+                    </th>
+                    <th class="modern-table-th modern-table-th-current">
+                      <button class="modern-sort-button" (click)="onSortChange('supplier_cost')">
+                        <span>Current Cost</span>
+                        <div class="modern-sort-indicator">
+                          <i class="pi pi-sort" *ngIf="sortBy !== 'supplier_cost'"></i>
+                          <i class="pi pi-sort-up" *ngIf="sortBy === 'supplier_cost' && sortOrder === 'asc'"></i>
+                          <i class="pi pi-sort-down" *ngIf="sortBy === 'supplier_cost' && sortOrder === 'desc'"></i>
+                        </div>
+                      </button>
+                    </th>
+                    <th class="modern-table-th modern-table-th-new">
+                      <span>New Cost</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody class="modern-table-body">
+                  <tr *ngFor="let item of filteredEquipment" class="modern-table-row">
+                                         <td class="modern-table-td modern-table-td-checkbox">
+                       <div class="modern-checkbox-wrapper">
+                         <input 
+                           type="checkbox" 
+                           class="modern-checkbox-input"
+                           (change)="onManualSelectionChange(item.id, $event)"
+                           [checked]="isEquipmentSelected(item.id)">
+                         <div class="modern-checkbox-indicator"></div>
+                       </div>
+                     </td>
+                    <td class="modern-table-td modern-table-td-equipment">
+                      <div class="modern-equipment-info">
+                        <div class="modern-equipment-name">{{ item.name }}</div>
+                        <div class="modern-equipment-details">
+                          <span class="modern-equipment-brand">{{ item.brand }}</span>
+                          <span class="modern-equipment-model">{{ item.model }}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="modern-table-td modern-table-td-current">
+                      <div class="modern-cost-display">
+                        <span class="modern-currency">₱</span>
+                        <span class="modern-cost-value">{{ item.supplier_cost | number:'1.2-2' }}</span>
+                      </div>
+                    </td>
+                    <td class="modern-table-td modern-table-td-new">
+                      <div class="modern-cost-input-wrapper">
+                        <span class="modern-currency">₱</span>
+                                                 <input 
+                           type="number" 
+                           class="modern-cost-input"
+                           [(ngModel)]="item.new_supplier_cost"
+                           step="0.01"
+                           min="0"
+                           (focus)="onCostInputFocus(item.id)"
+                           [class.modern-cost-changed]="item.new_supplier_cost !== item.supplier_cost">
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Manual Update Preview Modal -->
+      <div *ngIf="showManualPreviewModal" class="modern-modal-overlay" (click)="closeManualPreviewModal()">
+        <div class="modern-modal" (click)="$event.stopPropagation()">
+          <div class="modern-modal-header">
+            <div class="modern-modal-title">
+              <i class="pi pi-eye"></i>
+              <h3>Preview Price Changes</h3>
+            </div>
+            <button class="modern-modal-close" (click)="closeManualPreviewModal()">
+              <i class="pi pi-times"></i>
+            </button>
+          </div>
+          
+          <div class="modern-modal-body">
+            <div class="modern-preview-summary">
+              <div class="modern-summary-stats">
+                <div class="modern-summary-stat">
+                  <i class="pi pi-box"></i>
+                  <span>{{ selectedEquipment.length }} items selected</span>
+                </div>
+                <div class="modern-summary-stat">
+                  <i class="pi pi-dollar"></i>
+                  <span>{{ getTotalCostChange() | number:'1.2-2' }} total change</span>
+                </div>
+                <div class="modern-summary-stat">
+                  <i class="pi pi-percentage"></i>
+                  <span>{{ getAverageChangePercentage() | number:'1.1-1' }}% avg change</span>
+                </div>
+              </div>
+              
+              <div class="modern-preview-table-container">
+                <table class="modern-preview-table">
+                  <thead>
+                    <tr>
+                      <th class="modern-preview-head">Equipment</th>
+                      <th class="modern-preview-head">Current Cost</th>
+                      <th class="modern-preview-head">New Cost</th>
+                      <th class="modern-preview-head">Change</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let item of getManualPreviewData()" class="modern-preview-row">
+                      <td class="modern-preview-cell">
+                        <div class="modern-equipment-info">
+                          <div class="modern-equipment-name">{{ item.name }}</div>
+                          <div class="modern-equipment-details">
+                            <span class="modern-equipment-brand">{{ item.brand }}</span>
+                            <span class="modern-equipment-model">{{ item.model }}</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="modern-preview-cell">
+                        <div class="modern-cost-display">
+                          <span class="modern-currency">₱</span>
+                          <span class="modern-cost-value">{{ item.supplier_cost | number:'1.2-2' }}</span>
+                        </div>
+                      </td>
+                      <td class="modern-preview-cell">
+                        <div class="modern-cost-display">
+                          <span class="modern-currency">₱</span>
+                          <span class="modern-cost-value">{{ item.new_supplier_cost | number:'1.2-2' }}</span>
+                        </div>
+                      </td>
+                      <td class="modern-preview-cell">
+                        <span class="modern-change-value" 
+                              [class.modern-change-positive]="getCostChange(item) > 0"
+                              [class.modern-change-negative]="getCostChange(item) < 0"
+                              [class.modern-change-neutral]="getCostChange(item) === 0">
+                          {{ getCostChange(item) > 0 ? '+' : '' }}₱{{ getCostChange(item) | number:'1.2-2' }}
+                          ({{ getChangePercentage(item) }}%)
+                        </span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Update Reason -->
+              <div class="modern-form-field">
+                <label class="modern-form-label">Update Reason (Optional)</label>
+                <textarea 
+                  class="modern-textarea"
+                  [(ngModel)]="updateReason" 
+                  placeholder="Enter reason for bulk update..."
+                  rows="3">
+                </textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="modern-modal-footer">
+            <button class="modern-button modern-button-secondary" (click)="closeManualPreviewModal()">
+              <i class="pi pi-times"></i>
+              <span>Cancel</span>
+            </button>
+            
+            <button 
+              class="modern-button modern-button-primary"
+              (click)="confirmManualUpdates()"
+              [disabled]="isApplying">
+              <div class="modern-button-content">
+                <div *ngIf="isApplying" class="modern-spinner"></div>
+                <i *ngIf="!isApplying" class="pi pi-check"></i>
+                <span>{{ isApplying ? 'Applying...' : 'Confirm & Apply Changes' }}</span>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Processing Results Section -->
+      <div *ngIf="!isManualMode && extractedData.length > 0" class="results-section">
+        <!-- Statistics Cards -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon">
+              <i class="pi pi-list"></i>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value">{{ extractedCount }}</div>
+              <div class="stat-label">Total Items</div>
+            </div>
+          </div>
+          
+          <div class="stat-card success">
+            <div class="stat-icon">
+              <i class="pi pi-check-circle"></i>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value">{{ matchedCount }}</div>
+              <div class="stat-label">Matched</div>
+            </div>
+          </div>
+          
+          <div class="stat-card warning">
+            <div class="stat-icon">
+              <i class="pi pi-exclamation-triangle"></i>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value">{{ unmatchedCount }}</div>
+              <div class="stat-label">Unmatched</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Editable Data Table -->
+        <div class="table-section">
+          <div class="table-header">
+            <div class="table-title">
+              <i class="pi pi-edit"></i>
+              <h3>Review & Edit Extracted Data</h3>
+            </div>
+            <p class="table-subtitle">Edit the extracted data before applying updates</p>
+          </div>
+          
+          <div class="table-container">
+            <table class="modern-table">
+              <thead>
+                <tr>
+                  <th class="table-header-cell col-checkbox">
+                    <div class="header-content">
+                      <input type="checkbox" 
+                             (change)="onSelectAllExtractedChange($event)"
+                             [checked]="selectedExtractedItems.length === extractedData.length && extractedData.length > 0"
+                             [indeterminate]="selectedExtractedItems.length > 0 && selectedExtractedItems.length < extractedData.length">
+                    </div>
+                  </th>
+                  <th class="table-header-cell col-equipment">
+                    <div class="header-content">
+                      <i class="pi pi-tag"></i>
+                      <span>Model</span>
+                    </div>
+                  </th>
+                  <th class="table-header-cell col-brand">
+                    <div class="header-content">
+                      <i class="pi pi-briefcase"></i>
+                      <span>Brand</span>
+                    </div>
+                  </th>
+                  <th class="table-header-cell col-cost">
+                    <div class="header-content">
+                      <i class="pi pi-dollar"></i>
+                      <span>Supplier Cost</span>
+                    </div>
+                  </th>
+                  <th class="table-header-cell col-status">
+                    <div class="header-content">
+                      <i class="pi pi-info-circle"></i>
+                      <span>Match Status</span>
+                    </div>
+                  </th>
+                  <th class="table-header-cell col-matched">
+                    <div class="header-content">
+                      <i class="pi pi-link"></i>
+                      <span>Matched Equipment</span>
+                    </div>
+                  </th>
+                  <th class="table-header-cell col-actions">
+                    <div class="header-content">
+                      <i class="pi pi-cog"></i>
+                      <span>Actions</span>
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let item of getDisplayData(); let i = index" class="table-row">
+                  <td class="table-cell col-checkbox">
+                    <input type="checkbox" 
+                           (change)="onExtractedItemSelectionChange(i, $event)"
+                           [checked]="isExtractedItemSelected(i)">
+                  </td>
+                  <td class="table-cell col-equipment">
+                    <input 
+                      type="text" 
+                      class="editable-input"
+                      [(ngModel)]="item.model"
+                      placeholder="Model name">
+                  </td>
+                  <td class="table-cell col-brand">
+                    <input 
+                      type="text" 
+                      class="editable-input"
+                      [(ngModel)]="item.brand"
+                      placeholder="Brand name">
+                  </td>
+                  <td class="table-cell col-cost">
+                    <div class="cost-input-container">
+                      <span class="currency">₱</span>
+                      <input 
+                        type="number" 
+                        class="cost-input"
+                        [(ngModel)]="item.supplier_cost"
+                        step="0.01"
+                        min="0"
+                        placeholder="0.00">
+                    </div>
+                  </td>
+                  <td class="table-cell col-status">
+                    <span class="status-badge" [class]="getConfidenceColor(item.match_confidence || 'none')">
+                      {{ getConfidenceText(item.match_confidence || 'none') }}
+                    </span>
+                  </td>
+                  <td class="table-cell col-matched">
+                    <div *ngIf="item.matched_equipment && item.matched_equipment.length > 0" class="matched-equipment">
+                      <div *ngFor="let eq of item.matched_equipment" class="equipment-item">
+                        <strong>{{ eq.name }}</strong>
+                        <br>
+                        <small>Current: ₱{{ eq.supplier_cost | number:'1.2-2' }}</small>
+                      </div>
+                    </div>
+                    <span *ngIf="!item.matched_equipment?.length" class="no-match">
+                      No matches found
+                    </span>
+                  </td>
+                  <td class="table-cell col-actions">
+                    <div class="action-buttons-cell">
+                      <button 
+                        class="action-btn edit-btn"
+                        (click)="editExtractedItem(i)"
+                        title="Edit item">
+                        <i class="pi pi-pencil"></i>
+                      </button>
+                      <button 
+                        class="action-btn delete-btn"
+                        (click)="removeExtractedItem(i)"
+                        title="Remove item">
+                        <i class="pi pi-trash"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons" *ngIf="extractedData.length > 0">
+          <button 
+            class="secondary-button"
+            (click)="addNewExtractedItem()">
+            <i class="pi pi-plus"></i>
+            <span>Add New Item</span>
+          </button>
+          
+          <button 
+            class="primary-button"
+            (click)="previewUpdates()"
+            [disabled]="!canPreviewUpdates()">
+            <i class="pi pi-eye"></i>
+            <span>Preview ({{ selectedUpdates.length }})</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Preview Section -->
+      <div *ngIf="!isManualMode && previewData.length > 0" class="preview-section">
+        <div class="preview-card">
+          <div class="preview-header">
+            <div class="preview-title">
+              <i class="pi pi-eye"></i>
+              <h3>Preview Changes</h3>
+            </div>
+            <p class="preview-subtitle">Review before applying</p>
+          </div>
+          
+          <div class="preview-content">
+            <div class="preview-table-container">
+              <table class="modern-table preview-table">
+                <thead>
+                  <tr>
+                    <th class="table-header-cell col-equipment">
+                      <div class="header-content">
+                        <i class="pi pi-box"></i>
+                        <span>Equipment</span>
+                      </div>
+                    </th>
+                    <th class="table-header-cell col-current-cost">
+                      <div class="header-content">
+                        <i class="pi pi-dollar"></i>
+                        <span>Current Supplier Cost</span>
+                      </div>
+                    </th>
+                    <th class="table-header-cell col-new-cost">
+                      <div class="header-content">
+                        <i class="pi pi-dollar"></i>
+                        <span>New Supplier Cost</span>
+                      </div>
+                    </th>
+                    <th class="table-header-cell col-change">
+                      <div class="header-content">
+                        <i class="pi pi-percentage"></i>
+                        <span>Change</span>
+                      </div>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let item of previewData" class="table-row">
+                    <td class="table-cell col-equipment">
+                      <div class="equipment-info">
+                        <strong>{{ item.current_data.name }}</strong>
+                        <br>
+                        <small>{{ item.current_data.brand }} {{ item.current_data.model }}</small>
+                      </div>
+                    </td>
+                    <td class="table-cell col-current-cost">
+                      <span class="currency">$</span>{{ item.current_data.supplier_cost | number:'1.2-2' }}
+                    </td>
+                    <td class="table-cell col-new-cost">
+                      <span class="currency">$</span>{{ item.new_data.supplier_cost | number:'1.2-2' }}
+                    </td>
+                    <td class="table-cell col-change">
+                      <span class="change-value" 
+                            [class.positive]="item.changes.supplier_cost_change > 0"
+                            [class.negative]="item.changes.supplier_cost_change < 0"
+                            [class.neutral]="item.changes.supplier_cost_change === 0">
+                        {{ item.changes.supplier_cost_change > 0 ? '+' : '' }}${{ item.changes.supplier_cost_change | number:'1.2-2' }}
+                        ({{ item.changes.supplier_cost_percentage }}%)
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Update Reason -->
+            <div class="update-reason-section">
+              <div class="form-field">
+                <label class="form-label">Update Reason</label>
+                <textarea 
+                  class="form-input"
+                  [(ngModel)]="updateReason" 
+                  placeholder="Optional: Enter reason for bulk update..."
+                  rows="2">
+                </textarea>
+              </div>
+            </div>
+
+            <!-- Apply Button -->
+            <div class="apply-actions">
+              <button 
+                class="primary-button accent"
+                (click)="applyUpdates()"
+                [disabled]="!canApplyUpdates()">
+                <div class="button-content">
+                  <div *ngIf="isApplying" class="loading-spinner"></div>
+                  <i *ngIf="!isApplying" class="pi pi-check"></i>
+                  <span>{{ isApplying ? 'Applying...' : 'Apply Changes' }}</span>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div> 

@@ -1,0 +1,105 @@
+<app-sidebar (collapsedChange)="onSidebarCollapsed($event)" (themeChange)="onSidebarThemeChange($event)"></app-sidebar>
+
+<div class="equipment-borrow-container" [class.sidebar-collapsed]="isCollapsed">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <div class="header-text">
+        <h1 class="page-title">Equipment Borrow</h1>
+        <p class="page-subtitle">Select equipment to borrow and proceed to the borrow form</p>
+      </div>
+      <div class="header-actions">
+        <button (click)="proceedToBorrowForm()" class="proceed-button">
+          <i class="pi pi-arrow-right"></i>
+          Proceed to Borrow Form
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Equipment Table Section -->
+  <div class="equipment-section">
+    <div class="section-header">
+      <h2>Available Equipment</h2>
+      <div class="section-actions">
+        <button (click)="refreshEquipmentList()" class="refresh-button">
+          <i class="pi pi-refresh"></i>
+          Refresh
+        </button>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <div class="scrollable-table">
+        <table class="equipment-table">
+          <thead>
+            <tr>
+              <th>Image</th>
+              <th>Equipment</th>
+              <th>Brand</th>
+              <th>Model</th>
+              <th>Serial No.</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let equipment of equipmentList"
+                [class.selected-row]="equipment.selected"
+                [class.disabled-row]="equipment.condition === 'Inactive' || equipment.condition === 'Working'"
+                (click)="toggleRowSelection(equipment)">
+              <td class="pic">
+                <img [src]="getValidImage(equipment)" alt="{{ equipment.name }}" class="product-image" />
+              </td>
+              <td>
+                <div class="equipment-info">
+                  <span class="equipment-name">{{ equipment.name }}</span>
+                </div>
+              </td>
+              <td>{{ equipment.brand || 'N/A' }}</td>
+              <td>{{ equipment.model || 'N/A' }}</td>
+              <td>{{ equipment.serial_number || 'N/A' }}</td>
+              <td>
+                <span [ngClass]="{
+                  'status-inactive': equipment.condition === 'Inactive',
+                  'status-working': equipment.condition === 'Working',
+                  'status-available': !equipment.condition && equipment.status === 'Available',
+                  'status-borrowed': !equipment.condition && equipment.status === 'Borrowed'
+                }">
+                  <span class="status-content">
+                    {{ equipment.condition === 'Inactive' ? 'Inactive' :
+                       equipment.condition === 'Working' ? 'Working' :
+                       equipment.status === 'Borrowed' ? 'Borrowed' : 'Available' }}
+                  </span>
+                  <span *ngIf="equipment.condition === 'Inactive' && equipment.inactive_reason" class="status-detail">
+                    ({{ equipment.inactive_reason }})
+                  </span>
+                </span>
+              </td>
+              <td>
+                <button
+                  (click)="toggleRowSelection(equipment); $event.stopPropagation()"
+                  class="action-button"
+                  [ngClass]="{'deselect-btn': equipment.selected}"
+                  [disabled]="equipment.status === 'Borrowed' || equipment.quantity <= 0 ||
+                            equipment.status === 'Maintenance' ||
+                            equipment.condition === 'Inactive' ||
+                            equipment.condition === 'Working'">
+                  {{ equipment.selected ? 'Deselect' : 'Select' }}
+                </button>
+                <!-- <button
+                  *ngIf="equipment.selected"
+                  (click)="addToBorrowedList(equipment.id); $event.stopPropagation()"
+                  class="action-button"
+                  style="margin-left: 8px;">
+                  <i class="pi pi-plus"></i>
+                  Borrow
+                </button> -->
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
